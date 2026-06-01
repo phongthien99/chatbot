@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="vi" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1314&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Agile Charter — SaaS Platform# 1. Vision# Xây dựng một nền tảng SaaS tích hợp Chatbot AI, quản lý tri thức và tìm kiếm thông minh — giúp doanh nghiệp tự động hóa hỗ trợ nội bộ và khai thác hiệu quả tài liệu tổ chức.
+2. Mục tiêu sản phẩm# Mục tiêu Đo lường Chatbot trả lời chính xác dựa trên tài liệu nội bộ Độ chính xác ≥ 80% trên bộ test cases Người dùng tìm thấy tài liệu nhanh hơn Search latency p95 &lt; 500ms Doanh nghiệp tự vận hành không cần IT support Onboarding &lt; 30 phút Platform chạy ổn định cho nhiều tenant đồng thời Uptime ≥ 99.5% · 1000 concurrent users Tự động hóa doanh thu — không cần sales thủ công Self-signup → trial → subscribe không cần can thiệp 3. Chiến lược phát triển# On-Premise trước → SaaS sau Lý do: Đã có khách hàng on-premise thực tế → validate product trước khi đầu tư vào SaaS infrastructure phức tạp. Phase Mục tiêu Thời gian Phase 1 — On-Premise Platform hoạt động, operator vận hành được 10 tuần Phase 2 — SaaS Self-service, monetization, product improvement 8 tuần 4. Scope# Trong scope# Group Domain ⟂ Cross-domain IAM · Tenant Management · Billing &amp; Quota · Subscription &amp; Plan · Payment · Notification · Analytics &amp; Reporting · Audit Trails 🚀 Product Chatbot · Knowledge Management · Search ⚙️ Operator Admin system · Observability Ngoài scope (hiện tại)# Domain Ghi chú Support / Ticketing Dùng Intercom/Zendesk tích hợp nếu cần 5. Team# Role Thành viên Phụ trách BE1 Dev1 IAM · Audit Trails · Subscription BE2 Dev2 Tenant Management · Admin system · Config BE3 Dev3 Chatbot · Search · Notification FE1 Dev4 IAM UI · Subscription UI FE2 Dev5 Tenant UI · Admin UI FE3 Dev6 Chatbot UI · Search UI QA Tester1, Tester2 Test plan · Execution · UAT BA BA1, BA2 Requirements · Stories · Mockups · AC 6. Stakeholders# Stakeholder Vai trò Kỳ vọng Khách hàng on-premise hiện tại Early adopter · Validator Platform ổn định, tính năng core đủ dùng Operator / Super-admin Người vận hành platform Admin system đủ mạnh để quản lý tenant End user (nhân viên doanh nghiệp) Người dùng cuối Chatbot trả lời đúng, tìm tài liệu nhanh Product team Owner roadmap On-Premise v1.0 đúng hạn, SaaS unblock doanh thu 7. Định nghĩa sản phẩm tối thiểu# MVP — Minimum Viable Product# Phase 1 · On-Premise v1.0
+">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:1314/docs/planning/agile-charter/">
+	<meta property="og:site_name" content="AI SaaS Documentation">
+	<meta property="og:title" content="Agile Charter">
+	<meta property="og:description" content="Agile Charter — SaaS Platform# 1. Vision# Xây dựng một nền tảng SaaS tích hợp Chatbot AI, quản lý tri thức và tìm kiếm thông minh — giúp doanh nghiệp tự động hóa hỗ trợ nội bộ và khai thác hiệu quả tài liệu tổ chức.
+2. Mục tiêu sản phẩm# Mục tiêu Đo lường Chatbot trả lời chính xác dựa trên tài liệu nội bộ Độ chính xác ≥ 80% trên bộ test cases Người dùng tìm thấy tài liệu nhanh hơn Search latency p95 &lt; 500ms Doanh nghiệp tự vận hành không cần IT support Onboarding &lt; 30 phút Platform chạy ổn định cho nhiều tenant đồng thời Uptime ≥ 99.5% · 1000 concurrent users Tự động hóa doanh thu — không cần sales thủ công Self-signup → trial → subscribe không cần can thiệp 3. Chiến lược phát triển# On-Premise trước → SaaS sau Lý do: Đã có khách hàng on-premise thực tế → validate product trước khi đầu tư vào SaaS infrastructure phức tạp. Phase Mục tiêu Thời gian Phase 1 — On-Premise Platform hoạt động, operator vận hành được 10 tuần Phase 2 — SaaS Self-service, monetization, product improvement 8 tuần 4. Scope# Trong scope# Group Domain ⟂ Cross-domain IAM · Tenant Management · Billing &amp; Quota · Subscription &amp; Plan · Payment · Notification · Analytics &amp; Reporting · Audit Trails 🚀 Product Chatbot · Knowledge Management · Search ⚙️ Operator Admin system · Observability Ngoài scope (hiện tại)# Domain Ghi chú Support / Ticketing Dùng Intercom/Zendesk tích hợp nếu cần 5. Team# Role Thành viên Phụ trách BE1 Dev1 IAM · Audit Trails · Subscription BE2 Dev2 Tenant Management · Admin system · Config BE3 Dev3 Chatbot · Search · Notification FE1 Dev4 IAM UI · Subscription UI FE2 Dev5 Tenant UI · Admin UI FE3 Dev6 Chatbot UI · Search UI QA Tester1, Tester2 Test plan · Execution · UAT BA BA1, BA2 Requirements · Stories · Mockups · AC 6. Stakeholders# Stakeholder Vai trò Kỳ vọng Khách hàng on-premise hiện tại Early adopter · Validator Platform ổn định, tính năng core đủ dùng Operator / Super-admin Người vận hành platform Admin system đủ mạnh để quản lý tenant End user (nhân viên doanh nghiệp) Người dùng cuối Chatbot trả lời đúng, tìm tài liệu nhanh Product team Owner roadmap On-Premise v1.0 đúng hạn, SaaS unblock doanh thu 7. Định nghĩa sản phẩm tối thiểu# MVP — Minimum Viable Product# Phase 1 · On-Premise v1.0">
+	<meta property="og:locale" content="vi">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+
+
+	<meta itemprop="name" content="Agile Charter">
+	<meta itemprop="description" content="Agile Charter — SaaS Platform# 1. Vision# Xây dựng một nền tảng SaaS tích hợp Chatbot AI, quản lý tri thức và tìm kiếm thông minh — giúp doanh nghiệp tự động hóa hỗ trợ nội bộ và khai thác hiệu quả tài liệu tổ chức.
+2. Mục tiêu sản phẩm# Mục tiêu Đo lường Chatbot trả lời chính xác dựa trên tài liệu nội bộ Độ chính xác ≥ 80% trên bộ test cases Người dùng tìm thấy tài liệu nhanh hơn Search latency p95 &lt; 500ms Doanh nghiệp tự vận hành không cần IT support Onboarding &lt; 30 phút Platform chạy ổn định cho nhiều tenant đồng thời Uptime ≥ 99.5% · 1000 concurrent users Tự động hóa doanh thu — không cần sales thủ công Self-signup → trial → subscribe không cần can thiệp 3. Chiến lược phát triển# On-Premise trước → SaaS sau Lý do: Đã có khách hàng on-premise thực tế → validate product trước khi đầu tư vào SaaS infrastructure phức tạp. Phase Mục tiêu Thời gian Phase 1 — On-Premise Platform hoạt động, operator vận hành được 10 tuần Phase 2 — SaaS Self-service, monetization, product improvement 8 tuần 4. Scope# Trong scope# Group Domain ⟂ Cross-domain IAM · Tenant Management · Billing &amp; Quota · Subscription &amp; Plan · Payment · Notification · Analytics &amp; Reporting · Audit Trails 🚀 Product Chatbot · Knowledge Management · Search ⚙️ Operator Admin system · Observability Ngoài scope (hiện tại)# Domain Ghi chú Support / Ticketing Dùng Intercom/Zendesk tích hợp nếu cần 5. Team# Role Thành viên Phụ trách BE1 Dev1 IAM · Audit Trails · Subscription BE2 Dev2 Tenant Management · Admin system · Config BE3 Dev3 Chatbot · Search · Notification FE1 Dev4 IAM UI · Subscription UI FE2 Dev5 Tenant UI · Admin UI FE3 Dev6 Chatbot UI · Search UI QA Tester1, Tester2 Test plan · Execution · UAT BA BA1, BA2 Requirements · Stories · Mockups · AC 6. Stakeholders# Stakeholder Vai trò Kỳ vọng Khách hàng on-premise hiện tại Early adopter · Validator Platform ổn định, tính năng core đủ dùng Operator / Super-admin Người vận hành platform Admin system đủ mạnh để quản lý tenant End user (nhân viên doanh nghiệp) Người dùng cuối Chatbot trả lời đúng, tìm tài liệu nhanh Product team Owner roadmap On-Premise v1.0 đúng hạn, SaaS unblock doanh thu 7. Định nghĩa sản phẩm tối thiểu# MVP — Minimum Viable Product# Phase 1 · On-Premise v1.0">
+	<meta itemprop="wordCount" content="1411">
+
+<title>Agile Charter • AI SaaS Documentation</title>
+<link rel="icon" href="/favicon.png" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:1314/docs/planning/agile-charter/">
+<link rel="stylesheet" href="/book.min.98c83e4c8e1c8661368bcb29bbaf4dcc9d31b8164f76aae322d82d86a9750c65.css" integrity="sha256-mMg&#43;TI4chmE2i8spu69NzJ0xuBZPdqrjItgthql1DGU=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.2a5aa5b4c8587f0eebc1bb7e3b139a03d1dea56d9bd31c195f2667433cdcf3af.js" integrity="sha256-KlqltMhYfw7rwbt&#43;OxOaA9HepW2b0xwZXyZnQzzc868=" crossorigin="anonymous"></script>
+
+  
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<h2 class="book-brand">
+  <a class="flex align-center" href="/"><span>AI SaaS Documentation</span>
+  </a>
+</h2>
+
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Overview</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/overview/domain-architecture/" class="">
+      Domain Architecture</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Thiết kế</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/admin/" class="">
+      Admin</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/audit-log/" class="">
+      Audit Log</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/chatbot/" class="">
+      Chatbot</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/identity-access/" class="">
+      Identity Access</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/knowledge-management/" class="">
+      Knowledge Management</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/notification/" class="">
+      Notification</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/observability/" class="">
+      Observability</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/search/" class="">
+      Search</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/tenant-management/" class="">
+      Tenant Management</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Kế hoạch</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/agile-charter/" class="active">
+      Agile Charter</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/product-roadmap/" class="">
+      Product Roadmap</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/release-plan/" class="">
+      Release Plan</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/risk-register/" class="">
+      Risk Register</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/sprint-plan/" class="">
+      Sprint Plan</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/" class="">
+      Phase 1</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/overview/" class="">
+      Overview</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/risk/" class="">
+      Risk</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/sprint-plan/" class="">
+      Sprint Plan</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>Agile Charter</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-vision">1. Vision</a></li>
+    <li><a href="#2-mục-tiêu-sản-phẩm">2. Mục tiêu sản phẩm</a></li>
+    <li><a href="#3-chiến-lược-phát-triển">3. Chiến lược phát triển</a></li>
+    <li><a href="#4-scope">4. Scope</a>
+      <ul>
+        <li><a href="#trong-scope">Trong scope</a></li>
+        <li><a href="#ngoài-scope-hiện-tại">Ngoài scope (hiện tại)</a></li>
+      </ul>
+    </li>
+    <li><a href="#5-team">5. Team</a></li>
+    <li><a href="#6-stakeholders">6. Stakeholders</a></li>
+    <li><a href="#7-định-nghĩa-sản-phẩm-tối-thiểu">7. Định nghĩa sản phẩm tối thiểu</a>
+      <ul>
+        <li><a href="#mvp--minimum-viable-product">MVP — Minimum Viable Product</a></li>
+        <li><a href="#mmf--minimum-marketable-feature">MMF — Minimum Marketable Feature</a></li>
+      </ul>
+    </li>
+    <li><a href="#8-milestones">8. Milestones</a></li>
+    <li><a href="#9-rủi-ro-chính">9. Rủi ro chính</a></li>
+    <li><a href="#10-nguyên-tắc-làm-việc-working-agreements">10. Nguyên tắc làm việc (Working Agreements)</a>
+      <ul>
+        <li><a href="#quy-trình">Quy trình</a></li>
+        <li><a href="#kỹ-thuật">Kỹ thuật</a></li>
+        <li><a href="#ưu-tiên">Ưu tiên</a></li>
+      </ul>
+    </li>
+    <li><a href="#12-đánh-giá-early-value-delivery">12. Đánh giá Early Value Delivery</a>
+      <ul>
+        <li><a href="#nguyên-tắc">Nguyên tắc</a></li>
+        <li><a href="#phân-tích-theo-từng-sprint">Phân tích theo từng sprint</a></li>
+        <li><a href="#điểm-mạnh">Điểm mạnh</a></li>
+        <li><a href="#điểm-cần-cải-thiện">Điểm cần cải thiện</a></li>
+        <li><a href="#chiến-lược-early-value-delivery-đề-xuất">Chiến lược Early Value Delivery đề xuất</a></li>
+        <li><a href="#kpi-đo-lường-early-value">KPI đo lường Early Value</a></li>
+      </ul>
+    </li>
+    <li><a href="#11-điều-kiện-thành-công">11. Điều kiện thành công</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="agile-charter--saas-platform">Agile Charter — SaaS Platform<a class="anchor" href="#agile-charter--saas-platform">#</a></h1>
+<hr>
+<h2 id="1-vision">1. Vision<a class="anchor" href="#1-vision">#</a></h2>
+<blockquote class='book-hint '>
+<p>Xây dựng một nền tảng SaaS tích hợp Chatbot AI, quản lý tri thức và tìm kiếm thông minh — giúp doanh nghiệp tự động hóa hỗ trợ nội bộ và khai thác hiệu quả tài liệu tổ chức.</p>
+</blockquote><hr>
+<h2 id="2-mục-tiêu-sản-phẩm">2. Mục tiêu sản phẩm<a class="anchor" href="#2-m%e1%bb%a5c-ti%c3%aau-s%e1%ba%a3n-ph%e1%ba%a9m">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Mục tiêu</th>
+					<th>Đo lường</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Chatbot trả lời chính xác dựa trên tài liệu nội bộ</td>
+					<td>Độ chính xác ≥ 80% trên bộ test cases</td>
+			</tr>
+			<tr>
+					<td>Người dùng tìm thấy tài liệu nhanh hơn</td>
+					<td>Search latency p95 &lt; 500ms</td>
+			</tr>
+			<tr>
+					<td>Doanh nghiệp tự vận hành không cần IT support</td>
+					<td>Onboarding &lt; 30 phút</td>
+			</tr>
+			<tr>
+					<td>Platform chạy ổn định cho nhiều tenant đồng thời</td>
+					<td>Uptime ≥ 99.5% · 1000 concurrent users</td>
+			</tr>
+			<tr>
+					<td>Tự động hóa doanh thu — không cần sales thủ công</td>
+					<td>Self-signup → trial → subscribe không cần can thiệp</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="3-chiến-lược-phát-triển">3. Chiến lược phát triển<a class="anchor" href="#3-chi%e1%ba%bfn-l%c6%b0%e1%bb%a3c-ph%c3%a1t-tri%e1%bb%83n">#</a></h2>
+<pre tabindex="0"><code>On-Premise trước → SaaS sau
+
+Lý do: Đã có khách hàng on-premise thực tế →
+validate product trước khi đầu tư vào SaaS infrastructure phức tạp.</code></pre><table>
+	<thead>
+			<tr>
+					<th>Phase</th>
+					<th>Mục tiêu</th>
+					<th>Thời gian</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Phase 1 — On-Premise</td>
+					<td>Platform hoạt động, operator vận hành được</td>
+					<td>10 tuần</td>
+			</tr>
+			<tr>
+					<td>Phase 2 — SaaS</td>
+					<td>Self-service, monetization, product improvement</td>
+					<td>8 tuần</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="4-scope">4. Scope<a class="anchor" href="#4-scope">#</a></h2>
+<h3 id="trong-scope">Trong scope<a class="anchor" href="#trong-scope">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Group</th>
+					<th>Domain</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>⟂ Cross-domain</td>
+					<td>IAM · Tenant Management · Billing &amp; Quota · Subscription &amp; Plan · Payment · Notification · Analytics &amp; Reporting · Audit Trails</td>
+			</tr>
+			<tr>
+					<td>🚀 Product</td>
+					<td>Chatbot · Knowledge Management · Search</td>
+			</tr>
+			<tr>
+					<td>⚙️ Operator</td>
+					<td>Admin system · Observability</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="ngoài-scope-hiện-tại">Ngoài scope (hiện tại)<a class="anchor" href="#ngo%c3%a0i-scope-hi%e1%bb%87n-t%e1%ba%a1i">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Domain</th>
+					<th>Ghi chú</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Support / Ticketing</td>
+					<td>Dùng Intercom/Zendesk tích hợp nếu cần</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="5-team">5. Team<a class="anchor" href="#5-team">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Role</th>
+					<th>Thành viên</th>
+					<th>Phụ trách</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>BE1</td>
+					<td>Dev1</td>
+					<td>IAM · Audit Trails · Subscription</td>
+			</tr>
+			<tr>
+					<td>BE2</td>
+					<td>Dev2</td>
+					<td>Tenant Management · Admin system · Config</td>
+			</tr>
+			<tr>
+					<td>BE3</td>
+					<td>Dev3</td>
+					<td>Chatbot · Search · Notification</td>
+			</tr>
+			<tr>
+					<td>FE1</td>
+					<td>Dev4</td>
+					<td>IAM UI · Subscription UI</td>
+			</tr>
+			<tr>
+					<td>FE2</td>
+					<td>Dev5</td>
+					<td>Tenant UI · Admin UI</td>
+			</tr>
+			<tr>
+					<td>FE3</td>
+					<td>Dev6</td>
+					<td>Chatbot UI · Search UI</td>
+			</tr>
+			<tr>
+					<td>QA</td>
+					<td>Tester1, Tester2</td>
+					<td>Test plan · Execution · UAT</td>
+			</tr>
+			<tr>
+					<td>BA</td>
+					<td>BA1, BA2</td>
+					<td>Requirements · Stories · Mockups · AC</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="6-stakeholders">6. Stakeholders<a class="anchor" href="#6-stakeholders">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Stakeholder</th>
+					<th>Vai trò</th>
+					<th>Kỳ vọng</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Khách hàng on-premise hiện tại</td>
+					<td>Early adopter · Validator</td>
+					<td>Platform ổn định, tính năng core đủ dùng</td>
+			</tr>
+			<tr>
+					<td>Operator / Super-admin</td>
+					<td>Người vận hành platform</td>
+					<td>Admin system đủ mạnh để quản lý tenant</td>
+			</tr>
+			<tr>
+					<td>End user (nhân viên doanh nghiệp)</td>
+					<td>Người dùng cuối</td>
+					<td>Chatbot trả lời đúng, tìm tài liệu nhanh</td>
+			</tr>
+			<tr>
+					<td>Product team</td>
+					<td>Owner roadmap</td>
+					<td>On-Premise v1.0 đúng hạn, SaaS unblock doanh thu</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="7-định-nghĩa-sản-phẩm-tối-thiểu">7. Định nghĩa sản phẩm tối thiểu<a class="anchor" href="#7-%c4%91%e1%bb%8bnh-ngh%c4%a9a-s%e1%ba%a3n-ph%e1%ba%a9m-t%e1%bb%91i-thi%e1%bb%83u">#</a></h2>
+<h3 id="mvp--minimum-viable-product">MVP — Minimum Viable Product<a class="anchor" href="#mvp--minimum-viable-product">#</a></h3>
+<blockquote class='book-hint '>
+<p>Phase 1 · On-Premise v1.0</p>
+</blockquote><p>IAM · Tenant Management · Chatbot · Knowledge Management · Search · Audit Trails · Admin system · Observability</p>
+<h3 id="mmf--minimum-marketable-feature">MMF — Minimum Marketable Feature<a class="anchor" href="#mmf--minimum-marketable-feature">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>MMF</th>
+					<th>Segment</th>
+					<th>Tính năng chính</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>MMF 1 — On-Premise Enterprise</td>
+					<td>Doanh nghiệp cần deploy nội bộ</td>
+					<td>Chatbot + Knowledge Management + Multi-tenant + RBAC + Audit</td>
+			</tr>
+			<tr>
+					<td>MMF 2 — SaaS Self-service</td>
+					<td>SMB/Startup</td>
+					<td>Self-signup + Trial + Subscription + Payment (VNPay) + Quota</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="8-milestones">8. Milestones<a class="anchor" href="#8-milestones">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Milestone</th>
+					<th>Thời gian</th>
+					<th>Điều kiện</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>Sprint 0 Done</strong></td>
+					<td>Tuần 2</td>
+					<td>Keycloak login có <code>tenant_id</code> · Traefik 401 khi thiếu JWT · CI/CD xanh</td>
+			</tr>
+			<tr>
+					<td><strong>On-Premise v1.0</strong></td>
+					<td>Tuần 10</td>
+					<td>0 critical bug · UAT 10/10 passed · OWASP Top 10 OK</td>
+			</tr>
+			<tr>
+					<td><strong>SaaS v1.0</strong></td>
+					<td>Tuần 18</td>
+					<td>Self-signup → trial tự động · Quota enforcement · Load test 500 tenants</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="9-rủi-ro-chính">9. Rủi ro chính<a class="anchor" href="#9-r%e1%bb%a7i-ro-ch%c3%adnh">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Loại</th>
+					<th>Rủi ro</th>
+					<th>Xác suất</th>
+					<th>Giảm thiểu</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>⏱️ Thời gian</td>
+					<td>Dependency block giữa 3 track BE song song</td>
+					<td>Cao</td>
+					<td>Mock/stub từ đầu sprint</td>
+			</tr>
+			<tr>
+					<td>⏱️ Thời gian</td>
+					<td>Phase 2 scope creep</td>
+					<td>Cao</td>
+					<td>Freeze scope trước Sprint 5</td>
+			</tr>
+			<tr>
+					<td>💰 Chi phí</td>
+					<td>LLM API cost vượt dự toán khi scale</td>
+					<td>Cao</td>
+					<td>Token limit + quota per tenant</td>
+			</tr>
+			<tr>
+					<td>💰 Chi phí</td>
+					<td>Codebase on-premise và SaaS diverge → refactor</td>
+					<td>Thấp</td>
+					<td>Monorepo, chỉ khác config</td>
+			</tr>
+			<tr>
+					<td>🎯 Chất lượng</td>
+					<td>Tenant isolation bug → data leak</td>
+					<td>Thấp</td>
+					<td><code>tenant_id</code> filter bắt buộc ở repo layer</td>
+			</tr>
+			<tr>
+					<td>🎯 Chất lượng</td>
+					<td>Chatbot RAG hallucinate</td>
+					<td>Trung bình</td>
+					<td>Test cases chất lượng, hiển thị nguồn tài liệu</td>
+			</tr>
+			<tr>
+					<td>🎯 Chất lượng</td>
+					<td>LLM latency cao → UX xấu</td>
+					<td>Cao</td>
+					<td>Streaming response + fallback</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="10-nguyên-tắc-làm-việc-working-agreements">10. Nguyên tắc làm việc (Working Agreements)<a class="anchor" href="#10-nguy%c3%aan-t%e1%ba%afc-l%c3%a0m-vi%e1%bb%87c-working-agreements">#</a></h2>
+<h3 id="quy-trình">Quy trình<a class="anchor" href="#quy-tr%c3%acnh">#</a></h3>
+<ul>
+<li>Sprint = 2 tuần · Planning đầu sprint · Review + Retro cuối sprint</li>
+<li>Daily standup — sync dependency giữa 3 track BE</li>
+<li>BA chuẩn bị stories sprint tiếp theo trong khi sprint hiện tại đang chạy</li>
+<li>Definition of Done: code review · unit test · integration test · tenant isolation test pass</li>
+</ul>
+<h3 id="kỹ-thuật">Kỹ thuật<a class="anchor" href="#k%e1%bb%b9-thu%e1%ba%adt">#</a></h3>
+<ul>
+<li>Mọi query <strong>bắt buộc</strong> có <code>tenant_id</code> filter ở repository layer</li>
+<li>Feature Flag cho tính năng thử nghiệm — không ship thẳng vào main flow</li>
+<li>Monorepo — on-premise và SaaS dùng chung codebase, khác nhau ở config/deployment</li>
+<li>3rd party integration (LLM, Search, Storage) phải abstract qua interface — dễ switch provider</li>
+</ul>
+<h3 id="ưu-tiên">Ưu tiên<a class="anchor" href="#%c6%b0u-ti%c3%aan">#</a></h3>
+<ul>
+<li><strong>Unblock</strong> dependency của team khác trước khi làm task mới</li>
+<li><strong>Không thêm scope</strong> giữa sprint — đưa vào backlog, BA triage sau</li>
+<li><strong>Chất lượng không thương lượng</strong>: tenant isolation test và security là DoD bắt buộc</li>
+</ul>
+<hr>
+<h2 id="12-đánh-giá-early-value-delivery">12. Đánh giá Early Value Delivery<a class="anchor" href="#12-%c4%91%c3%a1nh-gi%c3%a1-early-value-delivery">#</a></h2>
+<h3 id="nguyên-tắc">Nguyên tắc<a class="anchor" href="#nguy%c3%aan-t%e1%ba%afc">#</a></h3>
+<blockquote class='book-hint '>
+<p>Deliver giá trị cho người dùng thực tế càng sớm càng tốt — không chờ sản phẩm hoàn chỉnh mới ship.</p>
+</blockquote><hr>
+<h3 id="phân-tích-theo-từng-sprint">Phân tích theo từng sprint<a class="anchor" href="#ph%c3%a2n-t%c3%adch-theo-t%e1%bb%abng-sprint">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Sprint</th>
+					<th>Giá trị có thể deliver</th>
+					<th>Người nhận</th>
+					<th>Đánh giá</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Sprint 0</td>
+					<td>Setup môi trường</td>
+					<td>Team</td>
+					<td>⚠️ Không có user value — cần rút ngắn tối đa</td>
+			</tr>
+			<tr>
+					<td>Sprint 1</td>
+					<td>Chatbot Core + IAM + Tenant</td>
+					<td>Khách on-premise</td>
+					<td>✅ Có thể demo internal sau sprint</td>
+			</tr>
+			<tr>
+					<td>Sprint 2</td>
+					<td>Knowledge Management + Search + Chatbot Enhancement</td>
+					<td>Khách on-premise</td>
+					<td>✅ <strong>First real value</strong> — chatbot + tài liệu dùng được</td>
+			</tr>
+			<tr>
+					<td>Sprint 3</td>
+					<td>Admin system + Audit Trails + Observability</td>
+					<td>Operator</td>
+					<td>✅ Platform vận hành được</td>
+			</tr>
+			<tr>
+					<td>Sprint 4</td>
+					<td>Stabilization</td>
+					<td>Khách on-premise</td>
+					<td>✅ <strong>On-Premise v1.0 ship</strong></td>
+			</tr>
+			<tr>
+					<td>Sprint 5</td>
+					<td>Subscription + Payment + Chatbot RAG</td>
+					<td>SMB/SaaS user</td>
+					<td>✅ <strong>First SaaS value</strong></td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h3 id="điểm-mạnh">Điểm mạnh<a class="anchor" href="#%c4%91i%e1%bb%83m-m%e1%ba%a1nh">#</a></h3>
+<p><strong>1. Đã có khách hàng on-premise — feedback loop từ Sprint 1</strong>
+Không phải giả định người dùng. Sprint 1 xong có thể cho khách dùng thử Chatbot Core ngay — thu feedback trước khi sprint 2.</p>
+<p><strong>2. Core value (Chatbot + Knowledge Management) delivered sớm — Sprint 1–2</strong>
+Lý do khách mua sản phẩm (AI chatbot + tài liệu nội bộ) có mặt từ tuần 3–6, không phải sau launch.</p>
+<p><strong>3. Parallel track rút ngắn time-to-value</strong>
+3 BE làm song song → Sprint 1 deliver 3 domain cùng lúc thay vì tuần tự.</p>
+<hr>
+<h3 id="điểm-cần-cải-thiện">Điểm cần cải thiện<a class="anchor" href="#%c4%91i%e1%bb%83m-c%e1%ba%a7n-c%e1%ba%a3i-thi%e1%bb%87n">#</a></h3>
+<p><strong>1. Chatbot và Knowledge Management bị tách 2 sprint</strong></p>
+<table>
+	<thead>
+			<tr>
+					<th>Vấn đề</th>
+					<th>Chatbot Core (Sprint 1) không có tài liệu → giá trị hạn chế</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Rủi ro</td>
+					<td>Khách dùng thử Sprint 1 thấy chatbot trả lời generic, không ấn tượng</td>
+			</tr>
+			<tr>
+					<td>Đề xuất</td>
+					<td>Đưa 1 phần nhỏ Knowledge Management (upload + query cơ bản) vào Sprint 1 để Chatbot có context ngay</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>2. RAG không có đến Sprint 5 — tuần 11</strong></p>
+<p>Đây là tính năng tạo ra sự khác biệt rõ nhất (chatbot trả lời dựa trên tài liệu của tenant). Phải đợi đến Phase 2 là muộn nếu khách đang so sánh với competitor.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Đề xuất</th>
+					<th>Nếu team capacity cho phép, thử prototype RAG cơ bản trong Sprint 2–3 (ngay khi KM + Search xong)</th>
+			</tr>
+	</thead>
+	<tbody>
+	</tbody>
+</table>
+<p><strong>3. Sprint 0 không có user value</strong></p>
+<p>Setup 2 tuần là cần thiết nhưng nên song song với BA chuẩn bị stories + mockup đầy đủ để Sprint 1 không bị block.</p>
+<hr>
+<h3 id="chiến-lược-early-value-delivery-đề-xuất">Chiến lược Early Value Delivery đề xuất<a class="anchor" href="#chi%e1%ba%bfn-l%c6%b0%e1%bb%a3c-early-value-delivery-%c4%91%e1%bb%81-xu%e1%ba%a5t">#</a></h3>
+<pre tabindex="0"><code>Tuần 4  → Demo internal Sprint 1 cho khách on-premise (Chatbot basic)
+Tuần 6  → Khách on-premise dùng thử Sprint 2 (Chatbot + KM + Search)
+Tuần 8  → Collect feedback Sprint 2, ưu tiên fix trước Sprint 3
+Tuần 10 → On-Premise v1.0 ship cho khách hiện tại
+Tuần 12 → Waitlist SaaS mở, collect early signup
+Tuần 18 → SaaS v1.0 public launch</code></pre><hr>
+<h3 id="kpi-đo-lường-early-value">KPI đo lường Early Value<a class="anchor" href="#kpi-%c4%91o-l%c6%b0%e1%bb%9dng-early-value">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Chỉ số</th>
+					<th>Mục tiêu</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Time to first demo cho khách</td>
+					<td>≤ Tuần 4 (sau Sprint 1)</td>
+			</tr>
+			<tr>
+					<td>Time to first real usage</td>
+					<td>≤ Tuần 6 (sau Sprint 2)</td>
+			</tr>
+			<tr>
+					<td>Feedback loop cycle</td>
+					<td>Mỗi 2 tuần / sprint</td>
+			</tr>
+			<tr>
+					<td>Time to first SaaS paying customer</td>
+					<td>≤ Tuần 14 (Sprint 6)</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="11-điều-kiện-thành-công">11. Điều kiện thành công<a class="anchor" href="#11-%c4%91i%e1%bb%81u-ki%e1%bb%87n-th%c3%a0nh-c%c3%b4ng">#</a></h2>
+<pre tabindex="0"><code>Phase 1 — On-Premise v1.0
+  ✅ Khách hàng on-premise hiện tại dùng được không cần hỗ trợ IT
+  ✅ 0 critical/high bug sau UAT
+  ✅ Operator vận hành platform qua Admin system
+
+Phase 2 — SaaS v1.0
+  ✅ Khách hàng mới tự signup → dùng trong 30 phút
+  ✅ Doanh thu tự động qua VNPay, không cần invoice thủ công
+  ✅ Chatbot trả lời dựa trên tài liệu của tenant (RAG)
+  ✅ Platform chịu được 1000 concurrent users</code></pre></article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/docs/design/tenant-management/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>Tenant Management</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/docs/planning/product-roadmap/" class="flex align-center">
+        <span>Product Roadmap</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-vision">1. Vision</a></li>
+    <li><a href="#2-mục-tiêu-sản-phẩm">2. Mục tiêu sản phẩm</a></li>
+    <li><a href="#3-chiến-lược-phát-triển">3. Chiến lược phát triển</a></li>
+    <li><a href="#4-scope">4. Scope</a>
+      <ul>
+        <li><a href="#trong-scope">Trong scope</a></li>
+        <li><a href="#ngoài-scope-hiện-tại">Ngoài scope (hiện tại)</a></li>
+      </ul>
+    </li>
+    <li><a href="#5-team">5. Team</a></li>
+    <li><a href="#6-stakeholders">6. Stakeholders</a></li>
+    <li><a href="#7-định-nghĩa-sản-phẩm-tối-thiểu">7. Định nghĩa sản phẩm tối thiểu</a>
+      <ul>
+        <li><a href="#mvp--minimum-viable-product">MVP — Minimum Viable Product</a></li>
+        <li><a href="#mmf--minimum-marketable-feature">MMF — Minimum Marketable Feature</a></li>
+      </ul>
+    </li>
+    <li><a href="#8-milestones">8. Milestones</a></li>
+    <li><a href="#9-rủi-ro-chính">9. Rủi ro chính</a></li>
+    <li><a href="#10-nguyên-tắc-làm-việc-working-agreements">10. Nguyên tắc làm việc (Working Agreements)</a>
+      <ul>
+        <li><a href="#quy-trình">Quy trình</a></li>
+        <li><a href="#kỹ-thuật">Kỹ thuật</a></li>
+        <li><a href="#ưu-tiên">Ưu tiên</a></li>
+      </ul>
+    </li>
+    <li><a href="#12-đánh-giá-early-value-delivery">12. Đánh giá Early Value Delivery</a>
+      <ul>
+        <li><a href="#nguyên-tắc">Nguyên tắc</a></li>
+        <li><a href="#phân-tích-theo-từng-sprint">Phân tích theo từng sprint</a></li>
+        <li><a href="#điểm-mạnh">Điểm mạnh</a></li>
+        <li><a href="#điểm-cần-cải-thiện">Điểm cần cải thiện</a></li>
+        <li><a href="#chiến-lược-early-value-delivery-đề-xuất">Chiến lược Early Value Delivery đề xuất</a></li>
+        <li><a href="#kpi-đo-lường-early-value">KPI đo lường Early Value</a></li>
+      </ul>
+    </li>
+    <li><a href="#11-điều-kiện-thành-công">11. Điều kiện thành công</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

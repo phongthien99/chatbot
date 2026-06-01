@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="vi" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1314&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Observability — Component Design# Tech stack: Fluent Bit · Loki · Prometheus · Grafana · Alertmanager · Jaeger
+Kiến trúc tổng quan# flowchart TD subgraph services[&#34;Application Services&#34;] S1[&#34;chatbot-service&#34;] S2[&#34;tenant-service&#34;] S3[&#34;user-service&#34;] S4[&#34;admin-service&#34;] SN[&#34;...other services&#34;] end subgraph collection[&#34;Collection Layer&#34;] FluentBit[&#34;Fluent Bit\nlog shipper&#34;] end subgraph storage[&#34;Storage Layer&#34;] Jaeger[(&#34;Jaeger\nTrace Store&#34;)] Loki[(&#34;Loki\nLog Store&#34;)] Prometheus[(&#34;Prometheus\nMetrics TSDB&#34;)] end subgraph visualization[&#34;Visualization &amp; Alerting&#34;] Grafana[&#34;Grafana\nDashboards&#34;] Alertmanager[&#34;Alertmanager\nAlert Routing&#34;] end subgraph notify[&#34;Notification Targets&#34;] Email[&#34;Email / SMTP&#34;] Slack[&#34;Slack Webhook&#34;] PagerDuty[&#34;PagerDuty&#34;] end services --&gt;|&#34;traces\nJaeger HTTP&#34;| Jaeger services --&gt;|&#34;metrics\n/metrics scrape&#34;| Prometheus services --&gt;|&#34;stdout logs\n(structured JSON)&#34;| FluentBit FluentBit --&gt;|&#34;logs\nHTTP push&#34;| Loki Jaeger --&gt; Grafana Loki --&gt; Grafana Prometheus --&gt; Grafana Prometheus --&gt;|&#34;alert rules&#34;| Alertmanager Alertmanager --&gt; Email Alertmanager --&gt; Slack Alertmanager --&gt; PagerDuty Ba trụ cột Observability# Trụ cột Công cụ Mô tả Traces Jaeger Theo dõi request xuyên suốt nhiều service Metrics Prometheus Đo lường hiệu năng, SLA Logs Fluent Bit &#43; Loki Thu thập và truy vấn log tập trung Components# Jaeger# Distributed tracing — xem một request đi qua bao nhiêu service, mỗi bước mất bao lâu
+">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:1314/docs/design/observability/">
+	<meta property="og:site_name" content="AI SaaS Documentation">
+	<meta property="og:title" content="AI SaaS Documentation">
+	<meta property="og:description" content="Observability — Component Design# Tech stack: Fluent Bit · Loki · Prometheus · Grafana · Alertmanager · Jaeger
+Kiến trúc tổng quan# flowchart TD subgraph services[&#34;Application Services&#34;] S1[&#34;chatbot-service&#34;] S2[&#34;tenant-service&#34;] S3[&#34;user-service&#34;] S4[&#34;admin-service&#34;] SN[&#34;...other services&#34;] end subgraph collection[&#34;Collection Layer&#34;] FluentBit[&#34;Fluent Bit\nlog shipper&#34;] end subgraph storage[&#34;Storage Layer&#34;] Jaeger[(&#34;Jaeger\nTrace Store&#34;)] Loki[(&#34;Loki\nLog Store&#34;)] Prometheus[(&#34;Prometheus\nMetrics TSDB&#34;)] end subgraph visualization[&#34;Visualization &amp; Alerting&#34;] Grafana[&#34;Grafana\nDashboards&#34;] Alertmanager[&#34;Alertmanager\nAlert Routing&#34;] end subgraph notify[&#34;Notification Targets&#34;] Email[&#34;Email / SMTP&#34;] Slack[&#34;Slack Webhook&#34;] PagerDuty[&#34;PagerDuty&#34;] end services --&gt;|&#34;traces\nJaeger HTTP&#34;| Jaeger services --&gt;|&#34;metrics\n/metrics scrape&#34;| Prometheus services --&gt;|&#34;stdout logs\n(structured JSON)&#34;| FluentBit FluentBit --&gt;|&#34;logs\nHTTP push&#34;| Loki Jaeger --&gt; Grafana Loki --&gt; Grafana Prometheus --&gt; Grafana Prometheus --&gt;|&#34;alert rules&#34;| Alertmanager Alertmanager --&gt; Email Alertmanager --&gt; Slack Alertmanager --&gt; PagerDuty Ba trụ cột Observability# Trụ cột Công cụ Mô tả Traces Jaeger Theo dõi request xuyên suốt nhiều service Metrics Prometheus Đo lường hiệu năng, SLA Logs Fluent Bit &#43; Loki Thu thập và truy vấn log tập trung Components# Jaeger# Distributed tracing — xem một request đi qua bao nhiêu service, mỗi bước mất bao lâu">
+	<meta property="og:locale" content="vi">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+
+
+	<meta itemprop="name" content="AI SaaS Documentation">
+	<meta itemprop="description" content="Observability — Component Design# Tech stack: Fluent Bit · Loki · Prometheus · Grafana · Alertmanager · Jaeger
+Kiến trúc tổng quan# flowchart TD subgraph services[&#34;Application Services&#34;] S1[&#34;chatbot-service&#34;] S2[&#34;tenant-service&#34;] S3[&#34;user-service&#34;] S4[&#34;admin-service&#34;] SN[&#34;...other services&#34;] end subgraph collection[&#34;Collection Layer&#34;] FluentBit[&#34;Fluent Bit\nlog shipper&#34;] end subgraph storage[&#34;Storage Layer&#34;] Jaeger[(&#34;Jaeger\nTrace Store&#34;)] Loki[(&#34;Loki\nLog Store&#34;)] Prometheus[(&#34;Prometheus\nMetrics TSDB&#34;)] end subgraph visualization[&#34;Visualization &amp; Alerting&#34;] Grafana[&#34;Grafana\nDashboards&#34;] Alertmanager[&#34;Alertmanager\nAlert Routing&#34;] end subgraph notify[&#34;Notification Targets&#34;] Email[&#34;Email / SMTP&#34;] Slack[&#34;Slack Webhook&#34;] PagerDuty[&#34;PagerDuty&#34;] end services --&gt;|&#34;traces\nJaeger HTTP&#34;| Jaeger services --&gt;|&#34;metrics\n/metrics scrape&#34;| Prometheus services --&gt;|&#34;stdout logs\n(structured JSON)&#34;| FluentBit FluentBit --&gt;|&#34;logs\nHTTP push&#34;| Loki Jaeger --&gt; Grafana Loki --&gt; Grafana Prometheus --&gt; Grafana Prometheus --&gt;|&#34;alert rules&#34;| Alertmanager Alertmanager --&gt; Email Alertmanager --&gt; Slack Alertmanager --&gt; PagerDuty Ba trụ cột Observability# Trụ cột Công cụ Mô tả Traces Jaeger Theo dõi request xuyên suốt nhiều service Metrics Prometheus Đo lường hiệu năng, SLA Logs Fluent Bit &#43; Loki Thu thập và truy vấn log tập trung Components# Jaeger# Distributed tracing — xem một request đi qua bao nhiêu service, mỗi bước mất bao lâu">
+	<meta itemprop="wordCount" content="783">
+
+<title>Observability • AI SaaS Documentation</title>
+<link rel="icon" href="/favicon.png" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:1314/docs/design/observability/">
+<link rel="stylesheet" href="/book.min.98c83e4c8e1c8661368bcb29bbaf4dcc9d31b8164f76aae322d82d86a9750c65.css" integrity="sha256-mMg&#43;TI4chmE2i8spu69NzJ0xuBZPdqrjItgthql1DGU=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.2a5aa5b4c8587f0eebc1bb7e3b139a03d1dea56d9bd31c195f2667433cdcf3af.js" integrity="sha256-KlqltMhYfw7rwbt&#43;OxOaA9HepW2b0xwZXyZnQzzc868=" crossorigin="anonymous"></script>
+
+  
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<h2 class="book-brand">
+  <a class="flex align-center" href="/"><span>AI SaaS Documentation</span>
+  </a>
+</h2>
+
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Overview</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/overview/domain-architecture/" class="">
+      Domain Architecture</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Thiết kế</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/admin/" class="">
+      Admin</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/audit-log/" class="">
+      Audit Log</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/chatbot/" class="">
+      Chatbot</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/identity-access/" class="">
+      Identity Access</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/knowledge-management/" class="">
+      Knowledge Management</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/notification/" class="">
+      Notification</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/observability/" class="active">
+      Observability</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/search/" class="">
+      Search</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/tenant-management/" class="">
+      Tenant Management</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Kế hoạch</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/agile-charter/" class="">
+      Agile Charter</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/product-roadmap/" class="">
+      Product Roadmap</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/release-plan/" class="">
+      Release Plan</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/risk-register/" class="">
+      Risk Register</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/sprint-plan/" class="">
+      Sprint Plan</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/" class="">
+      Phase 1</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/overview/" class="">
+      Overview</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/risk/" class="">
+      Risk</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/sprint-plan/" class="">
+      Sprint Plan</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>Observability</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#kiến-trúc-tổng-quan">Kiến trúc tổng quan</a></li>
+    <li><a href="#ba-trụ-cột-observability">Ba trụ cột Observability</a></li>
+    <li><a href="#components">Components</a>
+      <ul>
+        <li><a href="#jaeger">Jaeger</a></li>
+        <li><a href="#fluent-bit">Fluent Bit</a></li>
+        <li><a href="#loki">Loki</a></li>
+        <li><a href="#prometheus">Prometheus</a></li>
+        <li><a href="#grafana">Grafana</a></li>
+        <li><a href="#alertmanager">Alertmanager</a></li>
+      </ul>
+    </li>
+    <li><a href="#tenant-isolation-trong-observability">Tenant isolation trong Observability</a></li>
+    <li><a href="#non-functional-targets">Non-functional targets</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="observability--component-design">Observability — Component Design<a class="anchor" href="#observability--component-design">#</a></h1>
+<p><strong>Tech stack:</strong> Fluent Bit · Loki · Prometheus · Grafana · Alertmanager · Jaeger</p>
+<hr>
+<h2 id="kiến-trúc-tổng-quan">Kiến trúc tổng quan<a class="anchor" href="#ki%e1%ba%bfn-tr%c3%bac-t%e1%bb%95ng-quan">#</a></h2>
+<pre class="mermaid">flowchart TD
+    subgraph services[&#34;Application Services&#34;]
+        S1[&#34;chatbot-service&#34;]
+        S2[&#34;tenant-service&#34;]
+        S3[&#34;user-service&#34;]
+        S4[&#34;admin-service&#34;]
+        SN[&#34;...other services&#34;]
+    end
+
+    subgraph collection[&#34;Collection Layer&#34;]
+        FluentBit[&#34;Fluent Bit\nlog shipper&#34;]
+    end
+
+    subgraph storage[&#34;Storage Layer&#34;]
+        Jaeger[(&#34;Jaeger\nTrace Store&#34;)]
+        Loki[(&#34;Loki\nLog Store&#34;)]
+        Prometheus[(&#34;Prometheus\nMetrics TSDB&#34;)]
+    end
+
+    subgraph visualization[&#34;Visualization &amp; Alerting&#34;]
+        Grafana[&#34;Grafana\nDashboards&#34;]
+        Alertmanager[&#34;Alertmanager\nAlert Routing&#34;]
+    end
+
+    subgraph notify[&#34;Notification Targets&#34;]
+        Email[&#34;Email / SMTP&#34;]
+        Slack[&#34;Slack Webhook&#34;]
+        PagerDuty[&#34;PagerDuty&#34;]
+    end
+
+    services --&gt;|&#34;traces\nJaeger HTTP&#34;| Jaeger
+    services --&gt;|&#34;metrics\n/metrics scrape&#34;| Prometheus
+    services --&gt;|&#34;stdout logs\n(structured JSON)&#34;| FluentBit
+
+    FluentBit --&gt;|&#34;logs\nHTTP push&#34;| Loki
+
+    Jaeger --&gt; Grafana
+    Loki --&gt; Grafana
+    Prometheus --&gt; Grafana
+    Prometheus --&gt;|&#34;alert rules&#34;| Alertmanager
+
+    Alertmanager --&gt; Email
+    Alertmanager --&gt; Slack
+    Alertmanager --&gt; PagerDuty</pre><script src="/mermaid.min.js"></script><script>mermaid.initialize({"flowchart":{"useMaxWidth":true},"theme":"default"})</script><hr>
+<h2 id="ba-trụ-cột-observability">Ba trụ cột Observability<a class="anchor" href="#ba-tr%e1%bb%a5-c%e1%bb%99t-observability">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Trụ cột</th>
+					<th>Công cụ</th>
+					<th>Mô tả</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>Traces</strong></td>
+					<td>Jaeger</td>
+					<td>Theo dõi request xuyên suốt nhiều service</td>
+			</tr>
+			<tr>
+					<td><strong>Metrics</strong></td>
+					<td>Prometheus</td>
+					<td>Đo lường hiệu năng, SLA</td>
+			</tr>
+			<tr>
+					<td><strong>Logs</strong></td>
+					<td>Fluent Bit + Loki</td>
+					<td>Thu thập và truy vấn log tập trung</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="components">Components<a class="anchor" href="#components">#</a></h2>
+<h3 id="jaeger">Jaeger<a class="anchor" href="#jaeger">#</a></h3>
+<blockquote class='book-hint '>
+<p>Distributed tracing — xem một request đi qua bao nhiêu service, mỗi bước mất bao lâu</p>
+</blockquote><ul>
+<li>Nhận traces từ service qua Jaeger HTTP API (port <code>14268</code>) hoặc Jaeger agent UDP</li>
+<li>Lưu trace data trên Elasticsearch hoặc Cassandra (production) / memory (dev)</li>
+<li>UI tích hợp vào Grafana qua Jaeger datasource</li>
+<li>Cho phép tìm trace theo: <code>service</code>, <code>operation</code>, <code>tag</code>, <code>duration</code>, <code>traceID</code></li>
+</ul>
+<p><strong>Span quan trọng cần instrument:</strong></p>
+<table>
+	<thead>
+			<tr>
+					<th>Service</th>
+					<th>Operation</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>chatbot-service</td>
+					<td><code>POST /api/chats/{id}/messages</code></td>
+			</tr>
+			<tr>
+					<td>chatbot-service</td>
+					<td><code>StartWorkflow</code> gRPC call</td>
+			</tr>
+			<tr>
+					<td>worker</td>
+					<td><code>StreamLLMActivity</code> — Gemini call</td>
+			</tr>
+			<tr>
+					<td>worker-sync-chat</td>
+					<td><code>CentrifugoPublish</code>, <code>ClickHouseInsert</code></td>
+			</tr>
+			<tr>
+					<td>tenant-service</td>
+					<td><code>ProvisionTenant</code></td>
+			</tr>
+			<tr>
+					<td>user-service</td>
+					<td><code>SyncKeycloakEvent</code></td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h3 id="fluent-bit">Fluent Bit<a class="anchor" href="#fluent-bit">#</a></h3>
+<blockquote class='book-hint '>
+<p>Log collector chạy như DaemonSet (K8s) hoặc sidecar — đẩy log về Loki</p>
+</blockquote><ul>
+<li>Thu thập log từ <code>stdout</code>/<code>stderr</code> của tất cả container (structured JSON bắt buộc)</li>
+<li>Parse JSON log → enrich thêm label: <code>service</code>, <code>tenant_id</code>, <code>env</code>, <code>pod</code></li>
+<li>Filter: bỏ health check log, giảm noise</li>
+<li>Output: HTTP push tới Loki</li>
+</ul>
+<p><strong>Log format chuẩn (mọi service phải tuân thủ):</strong></p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-json" data-lang="json"><span style="display:flex;"><span>{
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;time&#34;</span>: <span style="color:#e6db74">&#34;2026-06-01T10:00:00Z&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;level&#34;</span>: <span style="color:#e6db74">&#34;error&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;service&#34;</span>: <span style="color:#e6db74">&#34;chatbot-service&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;tenant_id&#34;</span>: <span style="color:#e6db74">&#34;tenant-abc&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;trace_id&#34;</span>: <span style="color:#e6db74">&#34;4bf92f3577b34da6a3ce929d0e0e4736&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;msg&#34;</span>: <span style="color:#e6db74">&#34;LLM call timeout&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;latency_ms&#34;</span>: <span style="color:#ae81ff">5023</span>
+</span></span><span style="display:flex;"><span>}</span></span></code></pre></div><hr>
+<h3 id="loki">Loki<a class="anchor" href="#loki">#</a></h3>
+<blockquote class='book-hint '>
+<p>Log aggregation — lưu và query log theo label, không index full-text</p>
+</blockquote><ul>
+<li>Nhận log từ Fluent Bit qua HTTP push API</li>
+<li>Index chỉ theo label (<code>service</code>, <code>tenant_id</code>, <code>level</code>, <code>env</code>) — không index content → chi phí thấp</li>
+<li>Query bằng LogQL trong Grafana</li>
+<li>Retention: 30 ngày (on-premise), 90 ngày (SaaS)</li>
+</ul>
+<p><strong>LogQL query ví dụ:</strong></p>
+<pre tabindex="0"><code class="language-logql" data-lang="logql"># Lỗi của một tenant cụ thể
+{tenant_id=&#34;tenant-abc&#34;, level=&#34;error&#34;}
+
+# Tất cả timeout trong 1 giờ qua
+{service=~&#34;chatbot.*&#34;} |= &#34;timeout&#34; | json | latency_ms &gt; 3000
+
+# Rate error theo service
+sum by (service) (rate({level=&#34;error&#34;}[5m]))</code></pre><hr>
+<h3 id="prometheus">Prometheus<a class="anchor" href="#prometheus">#</a></h3>
+<blockquote class='book-hint '>
+<p>Metrics time-series database — lưu và query số liệu hệ thống và business</p>
+</blockquote><ul>
+<li>Nhận metrics từ OtelCollector qua remote write</li>
+<li>Scrape trực tiếp các service expose <code>/metrics</code> endpoint (Prometheus format)</li>
+<li>Retention: 15 ngày (raw), 1 năm (downsampled qua Thanos/VictoriaMetrics nếu cần)</li>
+</ul>
+<p><strong>Metrics quan trọng cần expose:</strong></p>
+<table>
+	<thead>
+			<tr>
+					<th>Metric</th>
+					<th>Type</th>
+					<th>Mô tả</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>http_request_duration_seconds</code></td>
+					<td>Histogram</td>
+					<td>Latency per endpoint</td>
+			</tr>
+			<tr>
+					<td><code>http_requests_total</code></td>
+					<td>Counter</td>
+					<td>Request count, label: status, method</td>
+			</tr>
+			<tr>
+					<td><code>llm_stream_duration_seconds</code></td>
+					<td>Histogram</td>
+					<td>Gemini streaming latency</td>
+			</tr>
+			<tr>
+					<td><code>llm_tokens_total</code></td>
+					<td>Counter</td>
+					<td>Token count per tenant</td>
+			</tr>
+			<tr>
+					<td><code>active_chat_sessions</code></td>
+					<td>Gauge</td>
+					<td>Số session đang active</td>
+			</tr>
+			<tr>
+					<td><code>temporal_workflow_executions_total</code></td>
+					<td>Counter</td>
+					<td>Workflow count per status</td>
+			</tr>
+			<tr>
+					<td><code>nats_publish_errors_total</code></td>
+					<td>Counter</td>
+					<td>NATS publish failure</td>
+			</tr>
+			<tr>
+					<td><code>tenant_provisioning_duration_seconds</code></td>
+					<td>Histogram</td>
+					<td>Thời gian onboard tenant</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h3 id="grafana">Grafana<a class="anchor" href="#grafana">#</a></h3>
+<blockquote class='book-hint '>
+<p>Unified visualization — dashboard cho logs, metrics, traces trong một giao diện</p>
+</blockquote><ul>
+<li>Datasource: Prometheus, Loki, Jaeger</li>
+<li>Role-based access: Platform admin xem tất cả, Tenant admin chỉ xem tenant của mình</li>
+</ul>
+<p><strong>Dashboard cần có:</strong></p>
+<table>
+	<thead>
+			<tr>
+					<th>Dashboard</th>
+					<th>Datasource</th>
+					<th>Audience</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>Service Health</strong></td>
+					<td>Prometheus</td>
+					<td>Platform admin</td>
+			</tr>
+			<tr>
+					<td><strong>Request Latency (p50/p95/p99)</strong></td>
+					<td>Prometheus</td>
+					<td>Platform admin</td>
+			</tr>
+			<tr>
+					<td><strong>Error Rate per Service</strong></td>
+					<td>Prometheus + Loki</td>
+					<td>Platform admin</td>
+			</tr>
+			<tr>
+					<td><strong>LLM Performance</strong></td>
+					<td>Prometheus</td>
+					<td>Platform admin</td>
+			</tr>
+			<tr>
+					<td><strong>Tenant Usage</strong></td>
+					<td>Prometheus + ClickHouse</td>
+					<td>Tenant admin</td>
+			</tr>
+			<tr>
+					<td><strong>Log Explorer</strong></td>
+					<td>Loki</td>
+					<td>Platform admin</td>
+			</tr>
+			<tr>
+					<td><strong>Trace Explorer</strong></td>
+					<td>Jaeger</td>
+					<td>Platform admin</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h3 id="alertmanager">Alertmanager<a class="anchor" href="#alertmanager">#</a></h3>
+<blockquote class='book-hint '>
+<p>Alert routing — nhận alert từ Prometheus, route đến đúng kênh</p>
+</blockquote><ul>
+<li>Nhận firing alert từ Prometheus Alerting Rules</li>
+<li>Group, deduplicate, throttle alert trước khi gửi</li>
+<li>Route theo severity và team</li>
+</ul>
+<p><strong>Alert rules quan trọng:</strong></p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-yaml" data-lang="yaml"><span style="display:flex;"><span><span style="color:#75715e"># Service down</span>
+</span></span><span style="display:flex;"><span>- <span style="color:#f92672">alert</span>: <span style="color:#ae81ff">ServiceDown</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">expr</span>: <span style="color:#ae81ff">up == 0</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">for</span>: <span style="color:#ae81ff">1m</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">labels</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">severity</span>: <span style="color:#ae81ff">critical</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># High error rate</span>
+</span></span><span style="display:flex;"><span>- <span style="color:#f92672">alert</span>: <span style="color:#ae81ff">HighErrorRate</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">expr</span>: <span style="color:#ae81ff">rate(http_requests_total{status=~&#34;5..&#34;}[5m]) &gt; 0.05</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">for</span>: <span style="color:#ae81ff">5m</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">labels</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">severity</span>: <span style="color:#ae81ff">warning</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># LLM latency cao</span>
+</span></span><span style="display:flex;"><span>- <span style="color:#f92672">alert</span>: <span style="color:#ae81ff">LLMHighLatency</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">expr</span>: <span style="color:#ae81ff">histogram_quantile(0.95, llm_stream_duration_seconds_bucket) &gt; 5</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">for</span>: <span style="color:#ae81ff">3m</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">labels</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">severity</span>: <span style="color:#ae81ff">warning</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># Tenant provisioning chậm</span>
+</span></span><span style="display:flex;"><span>- <span style="color:#f92672">alert</span>: <span style="color:#ae81ff">ProvisioningTimeout</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">expr</span>: <span style="color:#ae81ff">histogram_quantile(0.95, tenant_provisioning_duration_seconds_bucket) &gt; 30</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">for</span>: <span style="color:#ae81ff">2m</span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">labels</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">severity</span>: <span style="color:#ae81ff">critical</span></span></span></code></pre></div><p><strong>Routing:</strong></p>
+<pre tabindex="0"><code>severity=critical → PagerDuty + Slack #incidents
+severity=warning  → Slack #alerts
+severity=info     → Email daily digest</code></pre><hr>
+<h2 id="tenant-isolation-trong-observability">Tenant isolation trong Observability<a class="anchor" href="#tenant-isolation-trong-observability">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Layer</th>
+					<th>Cơ chế</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Logs (Loki)</td>
+					<td>Label <code>tenant_id</code> bắt buộc, Grafana dùng variable <code>$tenant_id</code></td>
+			</tr>
+			<tr>
+					<td>Metrics (Prometheus)</td>
+					<td>Label <code>tenant_id</code> trên mọi business metric</td>
+			</tr>
+			<tr>
+					<td>Traces (Jaeger)</td>
+					<td>Span tag <code>tenant_id</code> từ JWT middleware</td>
+			</tr>
+			<tr>
+					<td>Grafana</td>
+					<td>Tenant admin role chỉ thấy dashboard filter theo tenant của mình</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="non-functional-targets">Non-functional targets<a class="anchor" href="#non-functional-targets">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Metric</th>
+					<th>Target</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Log ingestion latency</td>
+					<td>≤ 5s từ lúc service log → Loki</td>
+			</tr>
+			<tr>
+					<td>Trace ingestion latency</td>
+					<td>≤ 2s</td>
+			</tr>
+			<tr>
+					<td>Grafana dashboard load</td>
+					<td>≤ 3s</td>
+			</tr>
+			<tr>
+					<td>Alert firing latency</td>
+					<td>≤ 2 phút từ incident → alert gửi đi</td>
+			</tr>
+			<tr>
+					<td>Log retention</td>
+					<td>30 ngày (on-premise)</td>
+			</tr>
+			<tr>
+					<td>Metrics retention</td>
+					<td>15 ngày raw</td>
+			</tr>
+	</tbody>
+</table>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/docs/design/notification/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>Notification</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/docs/design/search/" class="flex align-center">
+        <span>Search</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#kiến-trúc-tổng-quan">Kiến trúc tổng quan</a></li>
+    <li><a href="#ba-trụ-cột-observability">Ba trụ cột Observability</a></li>
+    <li><a href="#components">Components</a>
+      <ul>
+        <li><a href="#jaeger">Jaeger</a></li>
+        <li><a href="#fluent-bit">Fluent Bit</a></li>
+        <li><a href="#loki">Loki</a></li>
+        <li><a href="#prometheus">Prometheus</a></li>
+        <li><a href="#grafana">Grafana</a></li>
+        <li><a href="#alertmanager">Alertmanager</a></li>
+      </ul>
+    </li>
+    <li><a href="#tenant-isolation-trong-observability">Tenant isolation trong Observability</a></li>
+    <li><a href="#non-functional-targets">Non-functional targets</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="vi" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1314&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Risk Register — SaaS Platform# Cập nhật: 2026-05-31 Review định kỳ: đầu mỗi sprint
+Thang điểm đánh giá# Mức Xác suất Impact 1 — Thấp &lt; 20% Ảnh hưởng nhỏ, dễ recover 2 — Trung bình 20–60% Chậm tiến độ hoặc tăng chi phí đáng kể 3 — Cao &gt; 60% Có thể block launch hoặc mất dữ liệu Risk Score = Xác suất × Impact (1–9)
+⏱️ Rủi ro về Thời gian# ID Rủi ro Xác suất Impact Score Owner Hành động giảm thiểu Contingency Status T1 Dependency block giữa 3 track BE song song 3 2 6 Tech Lead Mock/stub contract định nghĩa từ Sprint 0, integrate cuối sprint Pair programming giữa 2 track bị block 🔴 Active T2 Phase 2 scope creep — thêm feature giữa chừng 3 3 9 PM/BA Freeze scope trước Sprint 5, change request phải qua BA review và Product Owner approve Đưa vào backlog Sprint 9&#43; 🔴 Active T3 Chatbot RAG phức tạp hơn dự kiến 2 2 4 BE3 Time-box 1 sprint, prototype trước khi commit Ship phiên bản không RAG trước, RAG bổ sung sau 🟡 Watch T4 Khách on-premise yêu cầu feature ngoài roadmap 2 2 4 BA Feature Flag thay vì code riêng, đưa vào backlog Negotiate defer với khách, offer workaround tạm 🟡 Watch T5 Sprint 0 bị kéo dài do infra chưa sẵn sàng 2 3 6 BE2/Infra Checklist infra cần từ Sprint 0, confirm với Infra team tuần 1 Dùng cloud dev env tạm trong khi chờ on-premise infra 🟡 Watch 💰 Rủi ro về Chi phí# ID Rủi ro Xác suất Impact Score Owner Hành động giảm thiểu Contingency Status C1 LLM API cost vượt dự toán khi tenant scale 3 3 9 BE3 Token limit per request, quota per tenant theo plan, cache response phổ biến Switch LLM provider rẻ hơn, giảm context window 🔴 Active C2 3rd party storage cost tăng khi KM scale 2 2 4 BE1 Lifecycle policy xóa file cũ, compress trước lưu, alert khi vượt ngưỡng Migrate sang self-hosted MinIO nếu cost quá cao 🟡 Watch C3 Search platform cost theo index size 2 2 4 BE3 Per-tenant index, xóa index khi tenant cancel, dùng Elasticsearch self-host Switch provider hoặc self-host 🟡 Watch C4 Infrastructure cost Phase 2 khi nhiều tenant 2 3 6 DevOps Autoscaling &#43; cost alert, Billing &amp; Quota block free-rider Cost cap per tenant, alert khi vượt budget 🟡 Watch C5 Refactor cost nếu on-premise và SaaS codebase diverge 1 3 3 Tech Lead Monorepo, chỉ khác config/deployment, không fork Dedicated sprint để merge lại codebase 🟢 Low 🎯 Rủi ro về Chất lượng# ID Rủi ro Xác suất Impact Score Owner Hành động giảm thiểu Contingency Status Q1 Tenant isolation bug → data leak 1 3 3 BE Team Enforce tenant_id filter bắt buộc ở repo layer, isolation test là DoD, không merge nếu thiếu test Incident response plan, notify khách ngay, hotfix &lt; 4h 🔴 Critical watch Q2 Chatbot RAG hallucinate — trả lời sai 2 3 6 BE3 Bộ test cases chất lượng trả lời, hiển thị nguồn tài liệu để user verify Fallback message, human handoff khi confidence thấp 🟡 Watch Q3 LLM latency cao → UX xấu 3 2 6 BE3 Streaming response, timeout rõ ràng (30s), fallback message Degrade gracefully, hiển thị loading &#43; cancel 🔴 Active Q4 3rd party search/storage downtime 1 3 3 BE Team Circuit breaker, SLA contract với provider, health check Graceful degradation, fallback message, status page 🟢 Low Q5 Security — JWT leak hoặc RBAC misconfigure 1 3 3 BE1 Keycloak xử lý toàn bộ auth, OWASP Top 10 audit trước mỗi launch Revoke token ngay, audit log để trace, hotfix 🔴 Critical watch Q6 Performance suy giảm khi nhiều tenant đồng thời 2 3 6 DevOps Load test 1000 concurrent users trước SaaS launch, p95 &lt; 500ms là DoD Scale horizontal, cache layer, rate limit tạm 🟡 Watch Q7 Chatbot human handoff không hoạt động đúng 2 2 4 BE3 Test kịch bản escalation đầy đủ, DoD bao gồm handoff E2E test Disable handoff tạm, show contact info thủ công 🟡 Watch Ma trận rủi ro# Impact 3 │ C5·Q1·Q4·Q5 │ C4·Q2·Q3·Q6 │ T2·C1 │ │ │ 2 │ │ T3·T4·Q7 │ T1·T5·C2·C3 │ │ │ 1 │ │ │ └──────────────┴───────────────┴────────── Thấp(1) Trung(2) Cao(3) ← Xác suất Risk Owners# Owner Rủi ro phụ trách Tech Lead T1 · C5 PM/BA T2 · T4 BE1 T5 · C2 · Q5 BE3 T3 · C1 · C3 · Q2 · Q3 · Q7 BE Team Q1 · Q4 DevOps C4 · Q6 Lịch review# Thời điểm Hành động Đầu mỗi sprint Review status tất cả rủi ro Active/Watch Cuối Sprint 4 Đánh giá lại toàn bộ trước Phase 2 Khi có rủi ro mới Thêm vào register, assign owner ngay � ">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:1314/docs/planning/risk-register/">
+	<meta property="og:site_name" content="AI SaaS Documentation">
+	<meta property="og:title" content="Risk Register">
+	<meta property="og:description" content="Risk Register — SaaS Platform# Cập nhật: 2026-05-31 Review định kỳ: đầu mỗi sprint
+Thang điểm đánh giá# Mức Xác suất Impact 1 — Thấp &lt; 20% Ảnh hưởng nhỏ, dễ recover 2 — Trung bình 20–60% Chậm tiến độ hoặc tăng chi phí đáng kể 3 — Cao &gt; 60% Có thể block launch hoặc mất dữ liệu Risk Score = Xác suất × Impact (1–9)
+⏱️ Rủi ro về Thời gian# ID Rủi ro Xác suất Impact Score Owner Hành động giảm thiểu Contingency Status T1 Dependency block giữa 3 track BE song song 3 2 6 Tech Lead Mock/stub contract định nghĩa từ Sprint 0, integrate cuối sprint Pair programming giữa 2 track bị block 🔴 Active T2 Phase 2 scope creep — thêm feature giữa chừng 3 3 9 PM/BA Freeze scope trước Sprint 5, change request phải qua BA review và Product Owner approve Đưa vào backlog Sprint 9&#43; 🔴 Active T3 Chatbot RAG phức tạp hơn dự kiến 2 2 4 BE3 Time-box 1 sprint, prototype trước khi commit Ship phiên bản không RAG trước, RAG bổ sung sau 🟡 Watch T4 Khách on-premise yêu cầu feature ngoài roadmap 2 2 4 BA Feature Flag thay vì code riêng, đưa vào backlog Negotiate defer với khách, offer workaround tạm 🟡 Watch T5 Sprint 0 bị kéo dài do infra chưa sẵn sàng 2 3 6 BE2/Infra Checklist infra cần từ Sprint 0, confirm với Infra team tuần 1 Dùng cloud dev env tạm trong khi chờ on-premise infra 🟡 Watch 💰 Rủi ro về Chi phí# ID Rủi ro Xác suất Impact Score Owner Hành động giảm thiểu Contingency Status C1 LLM API cost vượt dự toán khi tenant scale 3 3 9 BE3 Token limit per request, quota per tenant theo plan, cache response phổ biến Switch LLM provider rẻ hơn, giảm context window 🔴 Active C2 3rd party storage cost tăng khi KM scale 2 2 4 BE1 Lifecycle policy xóa file cũ, compress trước lưu, alert khi vượt ngưỡng Migrate sang self-hosted MinIO nếu cost quá cao 🟡 Watch C3 Search platform cost theo index size 2 2 4 BE3 Per-tenant index, xóa index khi tenant cancel, dùng Elasticsearch self-host Switch provider hoặc self-host 🟡 Watch C4 Infrastructure cost Phase 2 khi nhiều tenant 2 3 6 DevOps Autoscaling &#43; cost alert, Billing &amp; Quota block free-rider Cost cap per tenant, alert khi vượt budget 🟡 Watch C5 Refactor cost nếu on-premise và SaaS codebase diverge 1 3 3 Tech Lead Monorepo, chỉ khác config/deployment, không fork Dedicated sprint để merge lại codebase 🟢 Low 🎯 Rủi ro về Chất lượng# ID Rủi ro Xác suất Impact Score Owner Hành động giảm thiểu Contingency Status Q1 Tenant isolation bug → data leak 1 3 3 BE Team Enforce tenant_id filter bắt buộc ở repo layer, isolation test là DoD, không merge nếu thiếu test Incident response plan, notify khách ngay, hotfix &lt; 4h 🔴 Critical watch Q2 Chatbot RAG hallucinate — trả lời sai 2 3 6 BE3 Bộ test cases chất lượng trả lời, hiển thị nguồn tài liệu để user verify Fallback message, human handoff khi confidence thấp 🟡 Watch Q3 LLM latency cao → UX xấu 3 2 6 BE3 Streaming response, timeout rõ ràng (30s), fallback message Degrade gracefully, hiển thị loading &#43; cancel 🔴 Active Q4 3rd party search/storage downtime 1 3 3 BE Team Circuit breaker, SLA contract với provider, health check Graceful degradation, fallback message, status page 🟢 Low Q5 Security — JWT leak hoặc RBAC misconfigure 1 3 3 BE1 Keycloak xử lý toàn bộ auth, OWASP Top 10 audit trước mỗi launch Revoke token ngay, audit log để trace, hotfix 🔴 Critical watch Q6 Performance suy giảm khi nhiều tenant đồng thời 2 3 6 DevOps Load test 1000 concurrent users trước SaaS launch, p95 &lt; 500ms là DoD Scale horizontal, cache layer, rate limit tạm 🟡 Watch Q7 Chatbot human handoff không hoạt động đúng 2 2 4 BE3 Test kịch bản escalation đầy đủ, DoD bao gồm handoff E2E test Disable handoff tạm, show contact info thủ công 🟡 Watch Ma trận rủi ro# Impact 3 │ C5·Q1·Q4·Q5 │ C4·Q2·Q3·Q6 │ T2·C1 │ │ │ 2 │ │ T3·T4·Q7 │ T1·T5·C2·C3 │ │ │ 1 │ │ │ └──────────────┴───────────────┴────────── Thấp(1) Trung(2) Cao(3) ← Xác suất Risk Owners# Owner Rủi ro phụ trách Tech Lead T1 · C5 PM/BA T2 · T4 BE1 T5 · C2 · Q5 BE3 T3 · C1 · C3 · Q2 · Q3 · Q7 BE Team Q1 · Q4 DevOps C4 · Q6 Lịch review# Thời điểm Hành động Đầu mỗi sprint Review status tất cả rủi ro Active/Watch Cuối Sprint 4 Đánh giá lại toàn bộ trước Phase 2 Khi có rủi ro mới Thêm vào register, assign owner ngay �">
+	<meta property="og:locale" content="vi">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+
+
+	<meta itemprop="name" content="Risk Register">
+	<meta itemprop="description" content="Risk Register — SaaS Platform# Cập nhật: 2026-05-31 Review định kỳ: đầu mỗi sprint
+Thang điểm đánh giá# Mức Xác suất Impact 1 — Thấp &lt; 20% Ảnh hưởng nhỏ, dễ recover 2 — Trung bình 20–60% Chậm tiến độ hoặc tăng chi phí đáng kể 3 — Cao &gt; 60% Có thể block launch hoặc mất dữ liệu Risk Score = Xác suất × Impact (1–9)
+⏱️ Rủi ro về Thời gian# ID Rủi ro Xác suất Impact Score Owner Hành động giảm thiểu Contingency Status T1 Dependency block giữa 3 track BE song song 3 2 6 Tech Lead Mock/stub contract định nghĩa từ Sprint 0, integrate cuối sprint Pair programming giữa 2 track bị block 🔴 Active T2 Phase 2 scope creep — thêm feature giữa chừng 3 3 9 PM/BA Freeze scope trước Sprint 5, change request phải qua BA review và Product Owner approve Đưa vào backlog Sprint 9&#43; 🔴 Active T3 Chatbot RAG phức tạp hơn dự kiến 2 2 4 BE3 Time-box 1 sprint, prototype trước khi commit Ship phiên bản không RAG trước, RAG bổ sung sau 🟡 Watch T4 Khách on-premise yêu cầu feature ngoài roadmap 2 2 4 BA Feature Flag thay vì code riêng, đưa vào backlog Negotiate defer với khách, offer workaround tạm 🟡 Watch T5 Sprint 0 bị kéo dài do infra chưa sẵn sàng 2 3 6 BE2/Infra Checklist infra cần từ Sprint 0, confirm với Infra team tuần 1 Dùng cloud dev env tạm trong khi chờ on-premise infra 🟡 Watch 💰 Rủi ro về Chi phí# ID Rủi ro Xác suất Impact Score Owner Hành động giảm thiểu Contingency Status C1 LLM API cost vượt dự toán khi tenant scale 3 3 9 BE3 Token limit per request, quota per tenant theo plan, cache response phổ biến Switch LLM provider rẻ hơn, giảm context window 🔴 Active C2 3rd party storage cost tăng khi KM scale 2 2 4 BE1 Lifecycle policy xóa file cũ, compress trước lưu, alert khi vượt ngưỡng Migrate sang self-hosted MinIO nếu cost quá cao 🟡 Watch C3 Search platform cost theo index size 2 2 4 BE3 Per-tenant index, xóa index khi tenant cancel, dùng Elasticsearch self-host Switch provider hoặc self-host 🟡 Watch C4 Infrastructure cost Phase 2 khi nhiều tenant 2 3 6 DevOps Autoscaling &#43; cost alert, Billing &amp; Quota block free-rider Cost cap per tenant, alert khi vượt budget 🟡 Watch C5 Refactor cost nếu on-premise và SaaS codebase diverge 1 3 3 Tech Lead Monorepo, chỉ khác config/deployment, không fork Dedicated sprint để merge lại codebase 🟢 Low 🎯 Rủi ro về Chất lượng# ID Rủi ro Xác suất Impact Score Owner Hành động giảm thiểu Contingency Status Q1 Tenant isolation bug → data leak 1 3 3 BE Team Enforce tenant_id filter bắt buộc ở repo layer, isolation test là DoD, không merge nếu thiếu test Incident response plan, notify khách ngay, hotfix &lt; 4h 🔴 Critical watch Q2 Chatbot RAG hallucinate — trả lời sai 2 3 6 BE3 Bộ test cases chất lượng trả lời, hiển thị nguồn tài liệu để user verify Fallback message, human handoff khi confidence thấp 🟡 Watch Q3 LLM latency cao → UX xấu 3 2 6 BE3 Streaming response, timeout rõ ràng (30s), fallback message Degrade gracefully, hiển thị loading &#43; cancel 🔴 Active Q4 3rd party search/storage downtime 1 3 3 BE Team Circuit breaker, SLA contract với provider, health check Graceful degradation, fallback message, status page 🟢 Low Q5 Security — JWT leak hoặc RBAC misconfigure 1 3 3 BE1 Keycloak xử lý toàn bộ auth, OWASP Top 10 audit trước mỗi launch Revoke token ngay, audit log để trace, hotfix 🔴 Critical watch Q6 Performance suy giảm khi nhiều tenant đồng thời 2 3 6 DevOps Load test 1000 concurrent users trước SaaS launch, p95 &lt; 500ms là DoD Scale horizontal, cache layer, rate limit tạm 🟡 Watch Q7 Chatbot human handoff không hoạt động đúng 2 2 4 BE3 Test kịch bản escalation đầy đủ, DoD bao gồm handoff E2E test Disable handoff tạm, show contact info thủ công 🟡 Watch Ma trận rủi ro# Impact 3 │ C5·Q1·Q4·Q5 │ C4·Q2·Q3·Q6 │ T2·C1 │ │ │ 2 │ │ T3·T4·Q7 │ T1·T5·C2·C3 │ │ │ 1 │ │ │ └──────────────┴───────────────┴────────── Thấp(1) Trung(2) Cao(3) ← Xác suất Risk Owners# Owner Rủi ro phụ trách Tech Lead T1 · C5 PM/BA T2 · T4 BE1 T5 · C2 · Q5 BE3 T3 · C1 · C3 · Q2 · Q3 · Q7 BE Team Q1 · Q4 DevOps C4 · Q6 Lịch review# Thời điểm Hành động Đầu mỗi sprint Review status tất cả rủi ro Active/Watch Cuối Sprint 4 Đánh giá lại toàn bộ trước Phase 2 Khi có rủi ro mới Thêm vào register, assign owner ngay �">
+	<meta itemprop="wordCount" content="807">
+
+<title>Risk Register • AI SaaS Documentation</title>
+<link rel="icon" href="/favicon.png" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:1314/docs/planning/risk-register/">
+<link rel="stylesheet" href="/book.min.98c83e4c8e1c8661368bcb29bbaf4dcc9d31b8164f76aae322d82d86a9750c65.css" integrity="sha256-mMg&#43;TI4chmE2i8spu69NzJ0xuBZPdqrjItgthql1DGU=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.2a5aa5b4c8587f0eebc1bb7e3b139a03d1dea56d9bd31c195f2667433cdcf3af.js" integrity="sha256-KlqltMhYfw7rwbt&#43;OxOaA9HepW2b0xwZXyZnQzzc868=" crossorigin="anonymous"></script>
+
+  
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<h2 class="book-brand">
+  <a class="flex align-center" href="/"><span>AI SaaS Documentation</span>
+  </a>
+</h2>
+
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Overview</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/overview/domain-architecture/" class="">
+      Domain Architecture</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Thiết kế</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/admin/" class="">
+      Admin</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/audit-log/" class="">
+      Audit Log</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/chatbot/" class="">
+      Chatbot</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/identity-access/" class="">
+      Identity Access</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/knowledge-management/" class="">
+      Knowledge Management</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/notification/" class="">
+      Notification</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/observability/" class="">
+      Observability</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/search/" class="">
+      Search</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/tenant-management/" class="">
+      Tenant Management</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Kế hoạch</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/agile-charter/" class="">
+      Agile Charter</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/product-roadmap/" class="">
+      Product Roadmap</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/release-plan/" class="">
+      Release Plan</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/risk-register/" class="active">
+      Risk Register</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/sprint-plan/" class="">
+      Sprint Plan</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/" class="">
+      Phase 1</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/overview/" class="">
+      Overview</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/risk/" class="">
+      Risk</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/sprint-plan/" class="">
+      Sprint Plan</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>Risk Register</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#thang-điểm-đánh-giá">Thang điểm đánh giá</a></li>
+    <li><a href="#-rủi-ro-về-thời-gian">⏱️ Rủi ro về Thời gian</a></li>
+    <li><a href="#-rủi-ro-về-chi-phí">💰 Rủi ro về Chi phí</a></li>
+    <li><a href="#-rủi-ro-về-chất-lượng">🎯 Rủi ro về Chất lượng</a></li>
+    <li><a href="#ma-trận-rủi-ro">Ma trận rủi ro</a></li>
+    <li><a href="#risk-owners">Risk Owners</a></li>
+    <li><a href="#lịch-review">Lịch review</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="risk-register--saas-platform">Risk Register — SaaS Platform<a class="anchor" href="#risk-register--saas-platform">#</a></h1>
+<blockquote class='book-hint '>
+<p>Cập nhật: 2026-05-31
+Review định kỳ: đầu mỗi sprint</p>
+</blockquote><hr>
+<h2 id="thang-điểm-đánh-giá">Thang điểm đánh giá<a class="anchor" href="#thang-%c4%91i%e1%bb%83m-%c4%91%c3%a1nh-gi%c3%a1">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Mức</th>
+					<th>Xác suất</th>
+					<th>Impact</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>1 — Thấp</td>
+					<td>&lt; 20%</td>
+					<td>Ảnh hưởng nhỏ, dễ recover</td>
+			</tr>
+			<tr>
+					<td>2 — Trung bình</td>
+					<td>20–60%</td>
+					<td>Chậm tiến độ hoặc tăng chi phí đáng kể</td>
+			</tr>
+			<tr>
+					<td>3 — Cao</td>
+					<td>&gt; 60%</td>
+					<td>Có thể block launch hoặc mất dữ liệu</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>Risk Score = Xác suất × Impact</strong> (1–9)</p>
+<hr>
+<h2 id="-rủi-ro-về-thời-gian">⏱️ Rủi ro về Thời gian<a class="anchor" href="#-r%e1%bb%a7i-ro-v%e1%bb%81-th%e1%bb%9di-gian">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>ID</th>
+					<th>Rủi ro</th>
+					<th>Xác suất</th>
+					<th>Impact</th>
+					<th>Score</th>
+					<th>Owner</th>
+					<th>Hành động giảm thiểu</th>
+					<th>Contingency</th>
+					<th>Status</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>T1</td>
+					<td>Dependency block giữa 3 track BE song song</td>
+					<td>3</td>
+					<td>2</td>
+					<td><strong>6</strong></td>
+					<td>Tech Lead</td>
+					<td>Mock/stub contract định nghĩa từ Sprint 0, integrate cuối sprint</td>
+					<td>Pair programming giữa 2 track bị block</td>
+					<td>🔴 Active</td>
+			</tr>
+			<tr>
+					<td>T2</td>
+					<td>Phase 2 scope creep — thêm feature giữa chừng</td>
+					<td>3</td>
+					<td>3</td>
+					<td><strong>9</strong></td>
+					<td>PM/BA</td>
+					<td>Freeze scope trước Sprint 5, change request phải qua BA review và Product Owner approve</td>
+					<td>Đưa vào backlog Sprint 9+</td>
+					<td>🔴 Active</td>
+			</tr>
+			<tr>
+					<td>T3</td>
+					<td>Chatbot RAG phức tạp hơn dự kiến</td>
+					<td>2</td>
+					<td>2</td>
+					<td><strong>4</strong></td>
+					<td>BE3</td>
+					<td>Time-box 1 sprint, prototype trước khi commit</td>
+					<td>Ship phiên bản không RAG trước, RAG bổ sung sau</td>
+					<td>🟡 Watch</td>
+			</tr>
+			<tr>
+					<td>T4</td>
+					<td>Khách on-premise yêu cầu feature ngoài roadmap</td>
+					<td>2</td>
+					<td>2</td>
+					<td><strong>4</strong></td>
+					<td>BA</td>
+					<td>Feature Flag thay vì code riêng, đưa vào backlog</td>
+					<td>Negotiate defer với khách, offer workaround tạm</td>
+					<td>🟡 Watch</td>
+			</tr>
+			<tr>
+					<td>T5</td>
+					<td>Sprint 0 bị kéo dài do infra chưa sẵn sàng</td>
+					<td>2</td>
+					<td>3</td>
+					<td><strong>6</strong></td>
+					<td>BE2/Infra</td>
+					<td>Checklist infra cần từ Sprint 0, confirm với Infra team tuần 1</td>
+					<td>Dùng cloud dev env tạm trong khi chờ on-premise infra</td>
+					<td>🟡 Watch</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="-rủi-ro-về-chi-phí">💰 Rủi ro về Chi phí<a class="anchor" href="#-r%e1%bb%a7i-ro-v%e1%bb%81-chi-ph%c3%ad">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>ID</th>
+					<th>Rủi ro</th>
+					<th>Xác suất</th>
+					<th>Impact</th>
+					<th>Score</th>
+					<th>Owner</th>
+					<th>Hành động giảm thiểu</th>
+					<th>Contingency</th>
+					<th>Status</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>C1</td>
+					<td>LLM API cost vượt dự toán khi tenant scale</td>
+					<td>3</td>
+					<td>3</td>
+					<td><strong>9</strong></td>
+					<td>BE3</td>
+					<td>Token limit per request, quota per tenant theo plan, cache response phổ biến</td>
+					<td>Switch LLM provider rẻ hơn, giảm context window</td>
+					<td>🔴 Active</td>
+			</tr>
+			<tr>
+					<td>C2</td>
+					<td>3rd party storage cost tăng khi KM scale</td>
+					<td>2</td>
+					<td>2</td>
+					<td><strong>4</strong></td>
+					<td>BE1</td>
+					<td>Lifecycle policy xóa file cũ, compress trước lưu, alert khi vượt ngưỡng</td>
+					<td>Migrate sang self-hosted MinIO nếu cost quá cao</td>
+					<td>🟡 Watch</td>
+			</tr>
+			<tr>
+					<td>C3</td>
+					<td>Search platform cost theo index size</td>
+					<td>2</td>
+					<td>2</td>
+					<td><strong>4</strong></td>
+					<td>BE3</td>
+					<td>Per-tenant index, xóa index khi tenant cancel, dùng Elasticsearch self-host</td>
+					<td>Switch provider hoặc self-host</td>
+					<td>🟡 Watch</td>
+			</tr>
+			<tr>
+					<td>C4</td>
+					<td>Infrastructure cost Phase 2 khi nhiều tenant</td>
+					<td>2</td>
+					<td>3</td>
+					<td><strong>6</strong></td>
+					<td>DevOps</td>
+					<td>Autoscaling + cost alert, Billing &amp; Quota block free-rider</td>
+					<td>Cost cap per tenant, alert khi vượt budget</td>
+					<td>🟡 Watch</td>
+			</tr>
+			<tr>
+					<td>C5</td>
+					<td>Refactor cost nếu on-premise và SaaS codebase diverge</td>
+					<td>1</td>
+					<td>3</td>
+					<td><strong>3</strong></td>
+					<td>Tech Lead</td>
+					<td>Monorepo, chỉ khác config/deployment, không fork</td>
+					<td>Dedicated sprint để merge lại codebase</td>
+					<td>🟢 Low</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="-rủi-ro-về-chất-lượng">🎯 Rủi ro về Chất lượng<a class="anchor" href="#-r%e1%bb%a7i-ro-v%e1%bb%81-ch%e1%ba%a5t-l%c6%b0%e1%bb%a3ng">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>ID</th>
+					<th>Rủi ro</th>
+					<th>Xác suất</th>
+					<th>Impact</th>
+					<th>Score</th>
+					<th>Owner</th>
+					<th>Hành động giảm thiểu</th>
+					<th>Contingency</th>
+					<th>Status</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Q1</td>
+					<td>Tenant isolation bug → data leak</td>
+					<td>1</td>
+					<td>3</td>
+					<td><strong>3</strong></td>
+					<td>BE Team</td>
+					<td>Enforce <code>tenant_id</code> filter bắt buộc ở repo layer, isolation test là DoD, không merge nếu thiếu test</td>
+					<td>Incident response plan, notify khách ngay, hotfix &lt; 4h</td>
+					<td>🔴 Critical watch</td>
+			</tr>
+			<tr>
+					<td>Q2</td>
+					<td>Chatbot RAG hallucinate — trả lời sai</td>
+					<td>2</td>
+					<td>3</td>
+					<td><strong>6</strong></td>
+					<td>BE3</td>
+					<td>Bộ test cases chất lượng trả lời, hiển thị nguồn tài liệu để user verify</td>
+					<td>Fallback message, human handoff khi confidence thấp</td>
+					<td>🟡 Watch</td>
+			</tr>
+			<tr>
+					<td>Q3</td>
+					<td>LLM latency cao → UX xấu</td>
+					<td>3</td>
+					<td>2</td>
+					<td><strong>6</strong></td>
+					<td>BE3</td>
+					<td>Streaming response, timeout rõ ràng (30s), fallback message</td>
+					<td>Degrade gracefully, hiển thị loading + cancel</td>
+					<td>🔴 Active</td>
+			</tr>
+			<tr>
+					<td>Q4</td>
+					<td>3rd party search/storage downtime</td>
+					<td>1</td>
+					<td>3</td>
+					<td><strong>3</strong></td>
+					<td>BE Team</td>
+					<td>Circuit breaker, SLA contract với provider, health check</td>
+					<td>Graceful degradation, fallback message, status page</td>
+					<td>🟢 Low</td>
+			</tr>
+			<tr>
+					<td>Q5</td>
+					<td>Security — JWT leak hoặc RBAC misconfigure</td>
+					<td>1</td>
+					<td>3</td>
+					<td><strong>3</strong></td>
+					<td>BE1</td>
+					<td>Keycloak xử lý toàn bộ auth, OWASP Top 10 audit trước mỗi launch</td>
+					<td>Revoke token ngay, audit log để trace, hotfix</td>
+					<td>🔴 Critical watch</td>
+			</tr>
+			<tr>
+					<td>Q6</td>
+					<td>Performance suy giảm khi nhiều tenant đồng thời</td>
+					<td>2</td>
+					<td>3</td>
+					<td><strong>6</strong></td>
+					<td>DevOps</td>
+					<td>Load test 1000 concurrent users trước SaaS launch, p95 &lt; 500ms là DoD</td>
+					<td>Scale horizontal, cache layer, rate limit tạm</td>
+					<td>🟡 Watch</td>
+			</tr>
+			<tr>
+					<td>Q7</td>
+					<td>Chatbot human handoff không hoạt động đúng</td>
+					<td>2</td>
+					<td>2</td>
+					<td><strong>4</strong></td>
+					<td>BE3</td>
+					<td>Test kịch bản escalation đầy đủ, DoD bao gồm handoff E2E test</td>
+					<td>Disable handoff tạm, show contact info thủ công</td>
+					<td>🟡 Watch</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="ma-trận-rủi-ro">Ma trận rủi ro<a class="anchor" href="#ma-tr%e1%ba%adn-r%e1%bb%a7i-ro">#</a></h2>
+<pre tabindex="0"><code>Impact
+  3 │ C5·Q1·Q4·Q5  │  C4·Q2·Q3·Q6  │  T2·C1
+    │              │               │
+  2 │              │  T3·T4·Q7     │  T1·T5·C2·C3
+    │              │               │
+  1 │              │               │
+    └──────────────┴───────────────┴──────────
+         Thấp(1)       Trung(2)       Cao(3)   ← Xác suất</code></pre><hr>
+<h2 id="risk-owners">Risk Owners<a class="anchor" href="#risk-owners">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Owner</th>
+					<th>Rủi ro phụ trách</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Tech Lead</td>
+					<td>T1 · C5</td>
+			</tr>
+			<tr>
+					<td>PM/BA</td>
+					<td>T2 · T4</td>
+			</tr>
+			<tr>
+					<td>BE1</td>
+					<td>T5 · C2 · Q5</td>
+			</tr>
+			<tr>
+					<td>BE3</td>
+					<td>T3 · C1 · C3 · Q2 · Q3 · Q7</td>
+			</tr>
+			<tr>
+					<td>BE Team</td>
+					<td>Q1 · Q4</td>
+			</tr>
+			<tr>
+					<td>DevOps</td>
+					<td>C4 · Q6</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="lịch-review">Lịch review<a class="anchor" href="#l%e1%bb%8bch-review">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Thời điểm</th>
+					<th>Hành động</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Đầu mỗi sprint</td>
+					<td>Review status tất cả rủi ro Active/Watch</td>
+			</tr>
+			<tr>
+					<td>Cuối Sprint 4</td>
+					<td>Đánh giá lại toàn bộ trước Phase 2</td>
+			</tr>
+			<tr>
+					<td>Khi có rủi ro mới</td>
+					<td>Thêm vào register, assign owner ngay</td>
+			</tr>
+			<tr>
+					<td>�</td>
+					<td></td>
+			</tr>
+	</tbody>
+</table>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/docs/planning/release-plan/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>Release Plan</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/docs/planning/sprint-plan/" class="flex align-center">
+        <span>Sprint Plan</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#thang-điểm-đánh-giá">Thang điểm đánh giá</a></li>
+    <li><a href="#-rủi-ro-về-thời-gian">⏱️ Rủi ro về Thời gian</a></li>
+    <li><a href="#-rủi-ro-về-chi-phí">💰 Rủi ro về Chi phí</a></li>
+    <li><a href="#-rủi-ro-về-chất-lượng">🎯 Rủi ro về Chất lượng</a></li>
+    <li><a href="#ma-trận-rủi-ro">Ma trận rủi ro</a></li>
+    <li><a href="#risk-owners">Risk Owners</a></li>
+    <li><a href="#lịch-review">Lịch review</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

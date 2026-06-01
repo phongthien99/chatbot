@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="vi" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=36391&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Notification — Component Design# Tech stack: Go (Gin) · RabbitMQ · MongoDB · Centrifugo (shared với Chatbot)
+Kiến trúc tổng quan# flowchart TD OtherSvc[&#34;⟂ Other Services\n(Billing · IAM · Subscription\nKnowledge · Chatbot…)&#34;] subgraph api_layer[&#34;API Layer&#34;] NotifySvc[&#34;notification-service\nGin REST API · Stateless&#34;] end subgraph messaging_layer[&#34;Messaging Layer&#34;] RabbitMQ[&#34;RabbitMQ\nTopic Exchange: saas.events\n· email.queue\n· inapp.queue&#34;] end subgraph worker_layer[&#34;Worker Layer&#34;] EmailWorker[&#34;email-worker\nRabbitMQ Consumer\n· Render template\n· Send via provider&#34;] InappWorker[&#34;inapp-worker\nRabbitMQ Consumer\n· Insert record\n· Push realtime&#34;] end subgraph provider_layer[&#34;Provider Layer&#34;] EmailProvider[&#34;Email Provider\nSendGrid / SES / SMTP&#34;] end subgraph realtime_layer[&#34;Realtime Layer&#34;] Centrifugo[&#34;Centrifugo\nWebSocket Server\n(shared với Chatbot)&#34;] end subgraph storage_layer[&#34;Storage Layer&#34;] Mongo[(&#34;MongoDB\nnotifications\nemail_logs\ntemplates&#34;)] end Client[&#34;🖥️ Browser\n(React)&#34;] OtherSvc --&gt;|&#34;Publish event\nrouting key: billing.invoice.created…&#34;| RabbitMQ RabbitMQ --&gt;|&#34;email.queue\nrouting: *.email.*&#34;| EmailWorker RabbitMQ --&gt;|&#34;inapp.queue\nrouting: *.inapp.*&#34;| InappWorker EmailWorker --&gt;|&#34;Render &#43; Send&#34;| EmailProvider EmailWorker --&gt;|&#34;INSERT email_log&#34;| Mongo InappWorker --&gt;|&#34;INSERT notification&#34;| Mongo InappWorker --&gt;|&#34;HTTP Publish\nnotifications:{userID}&#34;| Centrifugo Client &lt;--&gt;|&#34;WebSocket &#43; JWT&#34;| Centrifugo Client --&gt;|&#34;GET /notifications\nPATCH /notifications/:id/read&#34;| NotifySvc NotifySvc --&gt;|&#34;Query / UPDATE&#34;| Mongo Luồng xử lý chính# 1. Gửi email (ví dụ: Invoice tạo xong)# Billing Service │ └─► Publish → RabbitMQ exchange: saas.events routing key: billing.email.invoice_created payload: { tenantID, userID, recipientEmail, invoiceID, … } RabbitMQ route → email.queue → email-worker nhận │ ├─► Lookup template &#34;invoice_created&#34; → MongoDB templates ├─► Render HTML (Go template engine) ├─► Send → Email Provider (SendGrid / SES) └─► INSERT email_logs { status: sent | failed } → MongoDB2. Gửi in-app notification (ví dụ: Document xử lý xong)# upload-worker (Knowledge Management) │ └─► Publish → RabbitMQ exchange: saas.events routing key: knowledge.inapp.document_ready payload: { tenantID, userID, docName, docID, … } RabbitMQ route → inapp.queue → inapp-worker nhận │ ├─► INSERT notifications { status: unread } → MongoDB └─► HTTP Publish → Centrifugo channel: notifications:{userID} Browser (đang mở app) └─◄ WebSocket push → hiển thị badge / toast ngay lập tức3. Browser đọc notification# Browser │ ├─► GET /notifications?limit=20 ← lấy danh sách, có unread count └─► PATCH /notifications/:id/read ← đánh dấu đã đọc │ └─► UPDATE notifications.status → read → MongoDB Components# notification-service# REST API để browser query và quản lý notification — stateless, không xử lý gửi
+">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:36391/docs/notification/">
+	<meta property="og:site_name" content="AI SaaS Documentation">
+	<meta property="og:title" content="AI SaaS Documentation">
+	<meta property="og:description" content="Notification — Component Design# Tech stack: Go (Gin) · RabbitMQ · MongoDB · Centrifugo (shared với Chatbot)
+Kiến trúc tổng quan# flowchart TD OtherSvc[&#34;⟂ Other Services\n(Billing · IAM · Subscription\nKnowledge · Chatbot…)&#34;] subgraph api_layer[&#34;API Layer&#34;] NotifySvc[&#34;notification-service\nGin REST API · Stateless&#34;] end subgraph messaging_layer[&#34;Messaging Layer&#34;] RabbitMQ[&#34;RabbitMQ\nTopic Exchange: saas.events\n· email.queue\n· inapp.queue&#34;] end subgraph worker_layer[&#34;Worker Layer&#34;] EmailWorker[&#34;email-worker\nRabbitMQ Consumer\n· Render template\n· Send via provider&#34;] InappWorker[&#34;inapp-worker\nRabbitMQ Consumer\n· Insert record\n· Push realtime&#34;] end subgraph provider_layer[&#34;Provider Layer&#34;] EmailProvider[&#34;Email Provider\nSendGrid / SES / SMTP&#34;] end subgraph realtime_layer[&#34;Realtime Layer&#34;] Centrifugo[&#34;Centrifugo\nWebSocket Server\n(shared với Chatbot)&#34;] end subgraph storage_layer[&#34;Storage Layer&#34;] Mongo[(&#34;MongoDB\nnotifications\nemail_logs\ntemplates&#34;)] end Client[&#34;🖥️ Browser\n(React)&#34;] OtherSvc --&gt;|&#34;Publish event\nrouting key: billing.invoice.created…&#34;| RabbitMQ RabbitMQ --&gt;|&#34;email.queue\nrouting: *.email.*&#34;| EmailWorker RabbitMQ --&gt;|&#34;inapp.queue\nrouting: *.inapp.*&#34;| InappWorker EmailWorker --&gt;|&#34;Render &#43; Send&#34;| EmailProvider EmailWorker --&gt;|&#34;INSERT email_log&#34;| Mongo InappWorker --&gt;|&#34;INSERT notification&#34;| Mongo InappWorker --&gt;|&#34;HTTP Publish\nnotifications:{userID}&#34;| Centrifugo Client &lt;--&gt;|&#34;WebSocket &#43; JWT&#34;| Centrifugo Client --&gt;|&#34;GET /notifications\nPATCH /notifications/:id/read&#34;| NotifySvc NotifySvc --&gt;|&#34;Query / UPDATE&#34;| Mongo Luồng xử lý chính# 1. Gửi email (ví dụ: Invoice tạo xong)# Billing Service │ └─► Publish → RabbitMQ exchange: saas.events routing key: billing.email.invoice_created payload: { tenantID, userID, recipientEmail, invoiceID, … } RabbitMQ route → email.queue → email-worker nhận │ ├─► Lookup template &#34;invoice_created&#34; → MongoDB templates ├─► Render HTML (Go template engine) ├─► Send → Email Provider (SendGrid / SES) └─► INSERT email_logs { status: sent | failed } → MongoDB2. Gửi in-app notification (ví dụ: Document xử lý xong)# upload-worker (Knowledge Management) │ └─► Publish → RabbitMQ exchange: saas.events routing key: knowledge.inapp.document_ready payload: { tenantID, userID, docName, docID, … } RabbitMQ route → inapp.queue → inapp-worker nhận │ ├─► INSERT notifications { status: unread } → MongoDB └─► HTTP Publish → Centrifugo channel: notifications:{userID} Browser (đang mở app) └─◄ WebSocket push → hiển thị badge / toast ngay lập tức3. Browser đọc notification# Browser │ ├─► GET /notifications?limit=20 ← lấy danh sách, có unread count └─► PATCH /notifications/:id/read ← đánh dấu đã đọc │ └─► UPDATE notifications.status → read → MongoDB Components# notification-service# REST API để browser query và quản lý notification — stateless, không xử lý gửi">
+	<meta property="og:locale" content="vi">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+
+
+	<meta itemprop="name" content="AI SaaS Documentation">
+	<meta itemprop="description" content="Notification — Component Design# Tech stack: Go (Gin) · RabbitMQ · MongoDB · Centrifugo (shared với Chatbot)
+Kiến trúc tổng quan# flowchart TD OtherSvc[&#34;⟂ Other Services\n(Billing · IAM · Subscription\nKnowledge · Chatbot…)&#34;] subgraph api_layer[&#34;API Layer&#34;] NotifySvc[&#34;notification-service\nGin REST API · Stateless&#34;] end subgraph messaging_layer[&#34;Messaging Layer&#34;] RabbitMQ[&#34;RabbitMQ\nTopic Exchange: saas.events\n· email.queue\n· inapp.queue&#34;] end subgraph worker_layer[&#34;Worker Layer&#34;] EmailWorker[&#34;email-worker\nRabbitMQ Consumer\n· Render template\n· Send via provider&#34;] InappWorker[&#34;inapp-worker\nRabbitMQ Consumer\n· Insert record\n· Push realtime&#34;] end subgraph provider_layer[&#34;Provider Layer&#34;] EmailProvider[&#34;Email Provider\nSendGrid / SES / SMTP&#34;] end subgraph realtime_layer[&#34;Realtime Layer&#34;] Centrifugo[&#34;Centrifugo\nWebSocket Server\n(shared với Chatbot)&#34;] end subgraph storage_layer[&#34;Storage Layer&#34;] Mongo[(&#34;MongoDB\nnotifications\nemail_logs\ntemplates&#34;)] end Client[&#34;🖥️ Browser\n(React)&#34;] OtherSvc --&gt;|&#34;Publish event\nrouting key: billing.invoice.created…&#34;| RabbitMQ RabbitMQ --&gt;|&#34;email.queue\nrouting: *.email.*&#34;| EmailWorker RabbitMQ --&gt;|&#34;inapp.queue\nrouting: *.inapp.*&#34;| InappWorker EmailWorker --&gt;|&#34;Render &#43; Send&#34;| EmailProvider EmailWorker --&gt;|&#34;INSERT email_log&#34;| Mongo InappWorker --&gt;|&#34;INSERT notification&#34;| Mongo InappWorker --&gt;|&#34;HTTP Publish\nnotifications:{userID}&#34;| Centrifugo Client &lt;--&gt;|&#34;WebSocket &#43; JWT&#34;| Centrifugo Client --&gt;|&#34;GET /notifications\nPATCH /notifications/:id/read&#34;| NotifySvc NotifySvc --&gt;|&#34;Query / UPDATE&#34;| Mongo Luồng xử lý chính# 1. Gửi email (ví dụ: Invoice tạo xong)# Billing Service │ └─► Publish → RabbitMQ exchange: saas.events routing key: billing.email.invoice_created payload: { tenantID, userID, recipientEmail, invoiceID, … } RabbitMQ route → email.queue → email-worker nhận │ ├─► Lookup template &#34;invoice_created&#34; → MongoDB templates ├─► Render HTML (Go template engine) ├─► Send → Email Provider (SendGrid / SES) └─► INSERT email_logs { status: sent | failed } → MongoDB2. Gửi in-app notification (ví dụ: Document xử lý xong)# upload-worker (Knowledge Management) │ └─► Publish → RabbitMQ exchange: saas.events routing key: knowledge.inapp.document_ready payload: { tenantID, userID, docName, docID, … } RabbitMQ route → inapp.queue → inapp-worker nhận │ ├─► INSERT notifications { status: unread } → MongoDB └─► HTTP Publish → Centrifugo channel: notifications:{userID} Browser (đang mở app) └─◄ WebSocket push → hiển thị badge / toast ngay lập tức3. Browser đọc notification# Browser │ ├─► GET /notifications?limit=20 ← lấy danh sách, có unread count └─► PATCH /notifications/:id/read ← đánh dấu đã đọc │ └─► UPDATE notifications.status → read → MongoDB Components# notification-service# REST API để browser query và quản lý notification — stateless, không xử lý gửi">
+	<meta itemprop="wordCount" content="1057">
+
+<title>Notification • AI SaaS Documentation</title>
+<link rel="icon" href="/favicon.png" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:36391/docs/notification/">
+<link rel="stylesheet" href="/book.min.98c83e4c8e1c8661368bcb29bbaf4dcc9d31b8164f76aae322d82d86a9750c65.css" integrity="sha256-mMg&#43;TI4chmE2i8spu69NzJ0xuBZPdqrjItgthql1DGU=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.58bca301e28fe6976beeebefda750f7de4fb3f31141565fbcf3c7f0d2a48782e.js" integrity="sha256-WLyjAeKP5pdr7uvv2nUPfeT7PzEUFWX7zzx/DSpIeC4=" crossorigin="anonymous"></script>
+
+  
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<h2 class="book-brand">
+  <a class="flex align-center" href="/"><span>AI SaaS Documentation</span>
+  </a>
+</h2>
+
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/admin/" class="">
+      Admin</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/audit-log/" class="">
+      Audit Log</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/chatbot/" class="">
+      Chatbot</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/identity-access/" class="">
+      Identity Access</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/knowledge-management/" class="">
+      Knowledge Management</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/notification/" class="active">
+      Notification</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/observability/" class="">
+      Observability</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/phase1-overview/" class="">
+      Phase1 Overview</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/phase1-risk/" class="">
+      Phase1 Risk</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/phase1-sprint-plan/" class="">
+      Phase1 Sprint Plan</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/search/" class="">
+      Search</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/tenant-management/" class="">
+      Tenant Management</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>Notification</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#kiến-trúc-tổng-quan">Kiến trúc tổng quan</a></li>
+    <li><a href="#luồng-xử-lý-chính">Luồng xử lý chính</a>
+      <ul>
+        <li><a href="#1-gửi-email-ví-dụ-invoice-tạo-xong">1. Gửi email (ví dụ: Invoice tạo xong)</a></li>
+        <li><a href="#2-gửi-in-app-notification-ví-dụ-document-xử-lý-xong">2. Gửi in-app notification (ví dụ: Document xử lý xong)</a></li>
+        <li><a href="#3-browser-đọc-notification">3. Browser đọc notification</a></li>
+      </ul>
+    </li>
+    <li><a href="#components">Components</a>
+      <ul>
+        <li><a href="#notification-service">notification-service</a></li>
+        <li><a href="#rabbitmq--event-bus">RabbitMQ — Event Bus</a></li>
+        <li><a href="#email-worker">email-worker</a></li>
+        <li><a href="#inapp-worker">inapp-worker</a></li>
+        <li><a href="#centrifugo-shared">Centrifugo (shared)</a></li>
+      </ul>
+    </li>
+    <li><a href="#mongodb-schema">MongoDB Schema</a></li>
+    <li><a href="#thiết-kế-quan-trọng">Thiết kế quan trọng</a>
+      <ul>
+        <li><a href="#tại-sao-rabbitmq-thay-vì-gọi-trực-tiếp-notification-service">Tại sao RabbitMQ thay vì gọi trực tiếp notification-service?</a></li>
+        <li><a href="#tại-sao-tách-email-worker-và-inapp-worker">Tại sao tách email-worker và inapp-worker?</a></li>
+        <li><a href="#tại-sao-tái-sử-dụng-centrifugo-từ-chatbot">Tại sao tái sử dụng Centrifugo từ Chatbot?</a></li>
+        <li><a href="#tenant-isolation">Tenant isolation</a></li>
+      </ul>
+    </li>
+    <li><a href="#non-functional-targets">Non-functional targets</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="notification--component-design">Notification — Component Design<a class="anchor" href="#notification--component-design">#</a></h1>
+<p><strong>Tech stack:</strong> Go (Gin) · RabbitMQ · MongoDB · Centrifugo (shared với Chatbot)</p>
+<hr>
+<h2 id="kiến-trúc-tổng-quan">Kiến trúc tổng quan<a class="anchor" href="#ki%e1%ba%bfn-tr%c3%bac-t%e1%bb%95ng-quan">#</a></h2>
+<pre class="mermaid">flowchart TD
+    OtherSvc[&#34;⟂ Other Services\n(Billing · IAM · Subscription\nKnowledge · Chatbot…)&#34;]
+
+    subgraph api_layer[&#34;API Layer&#34;]
+        NotifySvc[&#34;notification-service\nGin REST API · Stateless&#34;]
+    end
+
+    subgraph messaging_layer[&#34;Messaging Layer&#34;]
+        RabbitMQ[&#34;RabbitMQ\nTopic Exchange: saas.events\n· email.queue\n· inapp.queue&#34;]
+    end
+
+    subgraph worker_layer[&#34;Worker Layer&#34;]
+        EmailWorker[&#34;email-worker\nRabbitMQ Consumer\n· Render template\n· Send via provider&#34;]
+        InappWorker[&#34;inapp-worker\nRabbitMQ Consumer\n· Insert record\n· Push realtime&#34;]
+    end
+
+    subgraph provider_layer[&#34;Provider Layer&#34;]
+        EmailProvider[&#34;Email Provider\nSendGrid / SES / SMTP&#34;]
+    end
+
+    subgraph realtime_layer[&#34;Realtime Layer&#34;]
+        Centrifugo[&#34;Centrifugo\nWebSocket Server\n(shared với Chatbot)&#34;]
+    end
+
+    subgraph storage_layer[&#34;Storage Layer&#34;]
+        Mongo[(&#34;MongoDB\nnotifications\nemail_logs\ntemplates&#34;)]
+    end
+
+    Client[&#34;🖥️ Browser\n(React)&#34;]
+
+    OtherSvc --&gt;|&#34;Publish event\nrouting key: billing.invoice.created…&#34;| RabbitMQ
+
+    RabbitMQ --&gt;|&#34;email.queue\nrouting: *.email.*&#34;| EmailWorker
+    RabbitMQ --&gt;|&#34;inapp.queue\nrouting: *.inapp.*&#34;| InappWorker
+
+    EmailWorker --&gt;|&#34;Render + Send&#34;| EmailProvider
+    EmailWorker --&gt;|&#34;INSERT email_log&#34;| Mongo
+
+    InappWorker --&gt;|&#34;INSERT notification&#34;| Mongo
+    InappWorker --&gt;|&#34;HTTP Publish\nnotifications:{userID}&#34;| Centrifugo
+
+    Client &lt;--&gt;|&#34;WebSocket + JWT&#34;| Centrifugo
+    Client --&gt;|&#34;GET /notifications\nPATCH /notifications/:id/read&#34;| NotifySvc
+    NotifySvc --&gt;|&#34;Query / UPDATE&#34;| Mongo</pre><script src="/mermaid.min.js"></script><script>mermaid.initialize({"flowchart":{"useMaxWidth":true},"theme":"default"})</script><hr>
+<h2 id="luồng-xử-lý-chính">Luồng xử lý chính<a class="anchor" href="#lu%e1%bb%93ng-x%e1%bb%ad-l%c3%bd-ch%c3%adnh">#</a></h2>
+<h3 id="1-gửi-email-ví-dụ-invoice-tạo-xong">1. Gửi email (ví dụ: Invoice tạo xong)<a class="anchor" href="#1-g%e1%bb%adi-email-v%c3%ad-d%e1%bb%a5-invoice-t%e1%ba%a1o-xong">#</a></h3>
+<pre tabindex="0"><code>Billing Service
+  │
+  └─► Publish → RabbitMQ
+        exchange: saas.events
+        routing key: billing.email.invoice_created
+        payload: { tenantID, userID, recipientEmail, invoiceID, … }
+
+  RabbitMQ route → email.queue → email-worker nhận
+        │
+        ├─► Lookup template &#34;invoice_created&#34; → MongoDB templates
+        ├─► Render HTML (Go template engine)
+        ├─► Send → Email Provider (SendGrid / SES)
+        └─► INSERT email_logs { status: sent | failed } → MongoDB</code></pre><h3 id="2-gửi-in-app-notification-ví-dụ-document-xử-lý-xong">2. Gửi in-app notification (ví dụ: Document xử lý xong)<a class="anchor" href="#2-g%e1%bb%adi-in-app-notification-v%c3%ad-d%e1%bb%a5-document-x%e1%bb%ad-l%c3%bd-xong">#</a></h3>
+<pre tabindex="0"><code>upload-worker (Knowledge Management)
+  │
+  └─► Publish → RabbitMQ
+        exchange: saas.events
+        routing key: knowledge.inapp.document_ready
+        payload: { tenantID, userID, docName, docID, … }
+
+  RabbitMQ route → inapp.queue → inapp-worker nhận
+        │
+        ├─► INSERT notifications { status: unread } → MongoDB
+        └─► HTTP Publish → Centrifugo channel: notifications:{userID}
+
+  Browser (đang mở app)
+        └─◄ WebSocket push → hiển thị badge / toast ngay lập tức</code></pre><h3 id="3-browser-đọc-notification">3. Browser đọc notification<a class="anchor" href="#3-browser-%c4%91%e1%bb%8dc-notification">#</a></h3>
+<pre tabindex="0"><code>Browser
+  │
+  ├─► GET /notifications?limit=20            ← lấy danh sách, có unread count
+  └─► PATCH /notifications/:id/read          ← đánh dấu đã đọc
+        │
+        └─► UPDATE notifications.status → read → MongoDB</code></pre><hr>
+<h2 id="components">Components<a class="anchor" href="#components">#</a></h2>
+<h3 id="notification-service">notification-service<a class="anchor" href="#notification-service">#</a></h3>
+<blockquote class='book-hint '>
+<p>REST API để browser query và quản lý notification — stateless, không xử lý gửi</p>
+</blockquote><ul>
+<li>Cung cấp danh sách notification theo user + tenant</li>
+<li>Đánh dấu đã đọc (single / mark all as read)</li>
+<li>Trả về unread count cho badge trên UI</li>
+<li>Không tự gửi email hay push — chỉ đọc/ghi MongoDB</li>
+</ul>
+<p><strong>Endpoints:</strong></p>
+<table>
+	<thead>
+			<tr>
+					<th>Method</th>
+					<th>Path</th>
+					<th>Mô tả</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>GET</code></td>
+					<td><code>/notifications</code></td>
+					<td>List notification của user, filter theo unread/type</td>
+			</tr>
+			<tr>
+					<td><code>GET</code></td>
+					<td><code>/notifications/unread-count</code></td>
+					<td>Số lượng chưa đọc (dùng cho badge)</td>
+			</tr>
+			<tr>
+					<td><code>PATCH</code></td>
+					<td><code>/notifications/:id/read</code></td>
+					<td>Đánh dấu một notification đã đọc</td>
+			</tr>
+			<tr>
+					<td><code>PATCH</code></td>
+					<td><code>/notifications/read-all</code></td>
+					<td>Đánh dấu tất cả đã đọc</td>
+			</tr>
+			<tr>
+					<td><code>DELETE</code></td>
+					<td><code>/notifications/:id</code></td>
+					<td>Xoá notification</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h3 id="rabbitmq--event-bus">RabbitMQ — Event Bus<a class="anchor" href="#rabbitmq--event-bus">#</a></h3>
+<ul>
+<li><strong>Exchange:</strong> <code>saas.events</code> (topic exchange)</li>
+<li><strong>Routing key convention:</strong> <code>{domain}.{channel}.{event_name}</code>
+<ul>
+<li><code>billing.email.invoice_created</code></li>
+<li><code>iam.email.password_reset</code></li>
+<li><code>subscription.email.trial_expiring</code></li>
+<li><code>knowledge.inapp.document_ready</code></li>
+<li><code>chatbot.inapp.usage_limit_warning</code></li>
+</ul>
+</li>
+<li><strong>Queue bindings:</strong></li>
+</ul>
+<table>
+	<thead>
+			<tr>
+					<th>Queue</th>
+					<th>Binding pattern</th>
+					<th>Consumer</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>notification.email.queue</code></td>
+					<td><code>*.email.*</code></td>
+					<td>email-worker</td>
+			</tr>
+			<tr>
+					<td><code>notification.inapp.queue</code></td>
+					<td><code>*.inapp.*</code></td>
+					<td>inapp-worker</td>
+			</tr>
+	</tbody>
+</table>
+<p>Các service khác chỉ cần biết exchange và routing key convention — không phụ thuộc vào notification domain trực tiếp.</p>
+<hr>
+<h3 id="email-worker">email-worker<a class="anchor" href="#email-worker">#</a></h3>
+<blockquote class='book-hint '>
+<p>Consumer xử lý email — render template và gửi qua provider</p>
+</blockquote><ul>
+<li>Subscribe durable queue <code>notification.email.queue</code></li>
+<li>Lookup template theo <code>event_name</code> từ MongoDB <code>templates</code></li>
+<li>Render HTML bằng Go <code>text/template</code></li>
+<li>Gửi qua Email Provider qua adapter interface (dễ đổi provider)</li>
+<li>INSERT vào <code>email_logs</code> kết quả (sent / failed / bounced)</li>
+<li>Nếu provider lỗi → RabbitMQ nack + requeue, retry tối đa 3 lần, sau đó dead-letter</li>
+</ul>
+<p><strong>Email Provider Adapter:</strong></p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-go" data-lang="go"><span style="display:flex;"><span><span style="color:#66d9ef">type</span> <span style="color:#a6e22e">EmailProvider</span> <span style="color:#66d9ef">interface</span> {
+</span></span><span style="display:flex;"><span>    <span style="color:#a6e22e">Send</span>(<span style="color:#a6e22e">ctx</span> <span style="color:#a6e22e">context</span>.<span style="color:#a6e22e">Context</span>, <span style="color:#a6e22e">msg</span> <span style="color:#a6e22e">EmailMessage</span>) <span style="color:#66d9ef">error</span>
+</span></span><span style="display:flex;"><span>}
+</span></span><span style="display:flex;"><span><span style="color:#75715e">// Triển khai: SendGridProvider, SESProvider, SMTPProvider</span></span></span></code></pre></div><hr>
+<h3 id="inapp-worker">inapp-worker<a class="anchor" href="#inapp-worker">#</a></h3>
+<blockquote class='book-hint '>
+<p>Consumer xử lý in-app notification — lưu MongoDB và push Centrifugo</p>
+</blockquote><ul>
+<li>Subscribe durable queue <code>notification.inapp.queue</code></li>
+<li>INSERT record vào <code>notifications</code> (status: <code>unread</code>)</li>
+<li>HTTP Publish lên Centrifugo channel <code>notifications:{userID}</code></li>
+<li>Browser nhận realtime push → hiển thị badge/toast mà không cần reload</li>
+<li>Ack RabbitMQ sau khi cả INSERT và Centrifugo publish thành công</li>
+</ul>
+<hr>
+<h3 id="centrifugo-shared">Centrifugo (shared)<a class="anchor" href="#centrifugo-shared">#</a></h3>
+<ul>
+<li>Dùng chung server Centrifugo với Chatbot domain</li>
+<li>Channel riêng: <code>notifications:{userID}</code> — tách hoàn toàn với <code>chat:{chatID}</code></li>
+<li>Browser authorize bằng JWT do notification-service (hoặc IAM) cấp khi đăng nhập</li>
+<li>inapp-worker publish qua Centrifugo HTTP API (không qua WebSocket)</li>
+</ul>
+<hr>
+<h2 id="mongodb-schema">MongoDB Schema<a class="anchor" href="#mongodb-schema">#</a></h2>
+<p><strong>Collection: <code>notifications</code></strong></p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-json" data-lang="json"><span style="display:flex;"><span>{
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;_id&#34;</span>: <span style="color:#e6db74">&#34;ObjectId&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;tenant_id&#34;</span>: <span style="color:#e6db74">&#34;string&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;user_id&#34;</span>: <span style="color:#e6db74">&#34;string&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;type&#34;</span>: <span style="color:#e6db74">&#34;document_ready | invoice_created | trial_expiring | …&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;title&#34;</span>: <span style="color:#e6db74">&#34;string&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;body&#34;</span>: <span style="color:#e6db74">&#34;string&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;payload&#34;</span>: {},
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;status&#34;</span>: <span style="color:#e6db74">&#34;unread | read&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;created_at&#34;</span>: <span style="color:#e6db74">&#34;timestamp&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;read_at&#34;</span>: <span style="color:#e6db74">&#34;timestamp | null&#34;</span>
+</span></span><span style="display:flex;"><span>}</span></span></code></pre></div><p><strong>Collection: <code>email_logs</code></strong></p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-json" data-lang="json"><span style="display:flex;"><span>{
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;_id&#34;</span>: <span style="color:#e6db74">&#34;ObjectId&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;tenant_id&#34;</span>: <span style="color:#e6db74">&#34;string&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;recipient&#34;</span>: <span style="color:#e6db74">&#34;string&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;event_name&#34;</span>: <span style="color:#e6db74">&#34;string&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;template_id&#34;</span>: <span style="color:#e6db74">&#34;string&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;provider&#34;</span>: <span style="color:#e6db74">&#34;sendgrid | ses | smtp&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;provider_message_id&#34;</span>: <span style="color:#e6db74">&#34;string&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;status&#34;</span>: <span style="color:#e6db74">&#34;sent | failed | bounced&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;error&#34;</span>: <span style="color:#e6db74">&#34;string | null&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;created_at&#34;</span>: <span style="color:#e6db74">&#34;timestamp&#34;</span>
+</span></span><span style="display:flex;"><span>}</span></span></code></pre></div><p><strong>Collection: <code>templates</code></strong></p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-json" data-lang="json"><span style="display:flex;"><span>{
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;_id&#34;</span>: <span style="color:#e6db74">&#34;ObjectId&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;event_name&#34;</span>: <span style="color:#e6db74">&#34;string&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;locale&#34;</span>: <span style="color:#e6db74">&#34;vi | en&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;subject&#34;</span>: <span style="color:#e6db74">&#34;string&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;html_body&#34;</span>: <span style="color:#e6db74">&#34;string&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;updated_at&#34;</span>: <span style="color:#e6db74">&#34;timestamp&#34;</span>
+</span></span><span style="display:flex;"><span>}</span></span></code></pre></div><p><strong>Indexes:</strong></p>
+<pre tabindex="0"><code>notifications: { user_id: 1, status: 1, created_at: -1 }
+notifications: { tenant_id: 1, created_at: -1 }
+email_logs:    { tenant_id: 1, created_at: -1 }
+templates:     { event_name: 1, locale: 1 }   unique</code></pre><hr>
+<h2 id="thiết-kế-quan-trọng">Thiết kế quan trọng<a class="anchor" href="#thi%e1%ba%bft-k%e1%ba%bf-quan-tr%e1%bb%8dng">#</a></h2>
+<h3 id="tại-sao-rabbitmq-thay-vì-gọi-trực-tiếp-notification-service">Tại sao RabbitMQ thay vì gọi trực tiếp notification-service?<a class="anchor" href="#t%e1%ba%a1i-sao-rabbitmq-thay-v%c3%ac-g%e1%bb%8di-tr%e1%bb%b1c-ti%e1%ba%bfp-notification-service">#</a></h3>
+<p>Nếu Billing Service gọi HTTP trực tiếp sang notification-service để gửi email:</p>
+<ul>
+<li>Billing phụ thuộc runtime vào Notification — nếu Notification down, Billing bị block</li>
+<li>Coupling chặt: Billing phải biết API contract của Notification</li>
+</ul>
+<p>RabbitMQ làm message bus: Billing chỉ publish event, không biết ai consume. Notification domain có thể scale, restart, deploy lại mà không ảnh hưởng Billing.</p>
+<h3 id="tại-sao-tách-email-worker-và-inapp-worker">Tại sao tách email-worker và inapp-worker?<a class="anchor" href="#t%e1%ba%a1i-sao-t%c3%a1ch-email-worker-v%c3%a0-inapp-worker">#</a></h3>
+<p>Email gửi qua 3rd-party provider — có rate limit, latency cao, cần retry logic riêng. In-app push qua Centrifugo — nhanh, không có rate limit nghiêm ngặt. Tách worker để:</p>
+<ul>
+<li>Scale độc lập: email-worker cần nhiều instance hơn khi blast email hàng loạt</li>
+<li>Retry policy khác nhau: email retry 3 lần với backoff dài, inapp retry nhanh hơn</li>
+<li>Failure isolation: email provider down không ảnh hưởng realtime notification</li>
+</ul>
+<h3 id="tại-sao-tái-sử-dụng-centrifugo-từ-chatbot">Tại sao tái sử dụng Centrifugo từ Chatbot?<a class="anchor" href="#t%e1%ba%a1i-sao-t%c3%a1i-s%e1%bb%ad-d%e1%bb%a5ng-centrifugo-t%e1%bb%ab-chatbot">#</a></h3>
+<p>Centrifugo là WebSocket server stateful — chạy thêm instance tốn resource và phức tạp hơn. Hai domain dùng chung một cluster, channel namespace tách biệt:</p>
+<ul>
+<li>Chatbot: <code>chat:{chatID}</code></li>
+<li>Notification: <code>notifications:{userID}</code></li>
+</ul>
+<p>Không có code coupling — mỗi domain publish vào channel của mình qua HTTP API.</p>
+<h3 id="tenant-isolation">Tenant isolation<a class="anchor" href="#tenant-isolation">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Layer</th>
+					<th>Cơ chế</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>notification-service</td>
+					<td>Filter bắt buộc <code>tenant_id</code> từ JWT trên mọi query</td>
+			</tr>
+			<tr>
+					<td>MongoDB</td>
+					<td><code>tenant_id</code> là field bắt buộc, index đầu tiên trong compound index</td>
+			</tr>
+			<tr>
+					<td>inapp-worker</td>
+					<td>Channel <code>notifications:{userID}</code> — userID là UUID, không đoán được cross-tenant</td>
+			</tr>
+			<tr>
+					<td>email-worker</td>
+					<td>Recipient email lấy từ payload event, không bao giờ gửi cross-tenant</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="non-functional-targets">Non-functional targets<a class="anchor" href="#non-functional-targets">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Metric</th>
+					<th>Target</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Latency email delivery (từ event đến inbox)</td>
+					<td>≤ 5s (P95)</td>
+			</tr>
+			<tr>
+					<td>Latency in-app push (từ event đến browser)</td>
+					<td>≤ 500ms</td>
+			</tr>
+			<tr>
+					<td>Email retry</td>
+					<td>3 lần, backoff: 30s · 2m · 10m, sau đó dead-letter</td>
+			</tr>
+			<tr>
+					<td>In-app retry</td>
+					<td>3 lần, backoff: 1s · 5s · 15s</td>
+			</tr>
+			<tr>
+					<td>Throughput</td>
+					<td>500 email/phút / worker instance</td>
+			</tr>
+			<tr>
+					<td>Notification retention</td>
+					<td>90 ngày, sau đó TTL index tự xoá</td>
+			</tr>
+	</tbody>
+</table>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/docs/knowledge-management/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>Knowledge Management</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/docs/observability/" class="flex align-center">
+        <span>Observability</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#kiến-trúc-tổng-quan">Kiến trúc tổng quan</a></li>
+    <li><a href="#luồng-xử-lý-chính">Luồng xử lý chính</a>
+      <ul>
+        <li><a href="#1-gửi-email-ví-dụ-invoice-tạo-xong">1. Gửi email (ví dụ: Invoice tạo xong)</a></li>
+        <li><a href="#2-gửi-in-app-notification-ví-dụ-document-xử-lý-xong">2. Gửi in-app notification (ví dụ: Document xử lý xong)</a></li>
+        <li><a href="#3-browser-đọc-notification">3. Browser đọc notification</a></li>
+      </ul>
+    </li>
+    <li><a href="#components">Components</a>
+      <ul>
+        <li><a href="#notification-service">notification-service</a></li>
+        <li><a href="#rabbitmq--event-bus">RabbitMQ — Event Bus</a></li>
+        <li><a href="#email-worker">email-worker</a></li>
+        <li><a href="#inapp-worker">inapp-worker</a></li>
+        <li><a href="#centrifugo-shared">Centrifugo (shared)</a></li>
+      </ul>
+    </li>
+    <li><a href="#mongodb-schema">MongoDB Schema</a></li>
+    <li><a href="#thiết-kế-quan-trọng">Thiết kế quan trọng</a>
+      <ul>
+        <li><a href="#tại-sao-rabbitmq-thay-vì-gọi-trực-tiếp-notification-service">Tại sao RabbitMQ thay vì gọi trực tiếp notification-service?</a></li>
+        <li><a href="#tại-sao-tách-email-worker-và-inapp-worker">Tại sao tách email-worker và inapp-worker?</a></li>
+        <li><a href="#tại-sao-tái-sử-dụng-centrifugo-từ-chatbot">Tại sao tái sử dụng Centrifugo từ Chatbot?</a></li>
+        <li><a href="#tenant-isolation">Tenant isolation</a></li>
+      </ul>
+    </li>
+    <li><a href="#non-functional-targets">Non-functional targets</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

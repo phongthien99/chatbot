@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="vi" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=40059&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Knowledge Management — Component Design# Tech stack: Go (Gin) · MongoDB · MinIO · Temporal (shared cluster với Chatbot)
+Kiến trúc tổng quan# flowchart TD Client[&#34;🖥️ Browser (React)&#34;] subgraph api_layer[&#34;API Layer&#34;] DocSvc[&#34;document-service\nGin REST API · Stateless\n· CRUD document\n· ACL per tenant\n· Presigned URL&#34;] end subgraph workflow_layer[&#34;Workflow Layer&#34;] Temporal[&#34;Temporal\nDurable Workflow Engine\n(shared với Chatbot)&#34;] end subgraph worker_layer[&#34;Worker Layer&#34;] Worker[&#34;doc-worker\nTemporal Activity Worker\n· Extract text\n· Normalize\n· Index&#34;] end subgraph storage_layer[&#34;Storage Layer&#34;] Mongo[(&#34;MongoDB\nMetadata &#43; ACL\n· documents&#34;)] MinIO[(&#34;MinIO\nObject Storage\n· bucket per tenant&#34;)] end subgraph downstream[&#34;Downstream (async)&#34;] ChatbotKB[&#34;chatbot-service\n/internal/knowledge/sync&#34;] end Client --&gt;|&#34;POST /api/documents\nmultipart/form-data&#34;| DocSvc Client --&gt;|&#34;GET presigned URL → download&#34;| DocSvc DocSvc --&gt;|&#34;INSERT metadata &#43; ACL&#34;| Mongo DocSvc --&gt;|&#34;PutObject\nbucket: tenant-{id}&#34;| MinIO DocSvc --&gt;|&#34;StartWorkflow&#34;| Temporal Temporal --&gt;|&#34;Dispatch activities&#34;| Worker Worker --&gt;|&#34;HTTP notify&#34;| ChatbotKB Luồng xử lý# 1. Upload document# Browser └─► POST /api/documents (multipart/form-data) │ ├─► Validate: mime type, size ≤ 100MB, tenant quota ├─► Stream upload → MinIO bucket: tenant-{tenantID} │ key: {docID}/{filename} │ ├─► INSERT metadata → MongoDB { status: &#34;processing&#34; } │ └─► StartWorkflow: ProcessDocumentWorkflow(docID, tenantID) (async — trả response về client ngay, không chờ workflow)2. ProcessDocumentWorkflow (Temporal)# ProcessDocumentWorkflow │ ├─► ExtractTextActivity │ └─ Lấy file từ MinIO → extract text │ PDF: pdf-parse · DOCX: mammoth · TXT: pass-through │ ├─► NormalizeTextActivity │ └─ Unicode NFC, bỏ HTML tags, tách chunks │ ├─► SyncChatbotActivity │ └─ HTTP POST chatbot-service/internal/knowledge/sync │ └─► FinalizeActivity └─ UPDATE documents.status → &#34;ready&#34;3. Download document# Browser └─► GET /api/documents/{id}/download │ ├─► Kiểm tra ACL: user có quyền đọc không └─► Trả về presigned URL MinIO (TTL 15 phút) Browser download trực tiếp từ MinIO4. Xóa document# Browser └─► DELETE /api/documents/{id} │ ├─► Soft delete MongoDB { status: &#34;deleted&#34; } ├─► DeleteObject MinIO └─► StartWorkflow: ProcessDocumentWorkflow(action: &#34;delete&#34;) → chatbot-service xóa khỏi knowledge base Components# document-service (Go · Gin)# Validate JWT, extract tenant_id — inject vào mọi operation Enforce ACL: owner, viewer, editor per document Upload stream thẳng lên MinIO, không buffer trên service Sau upload: trigger ProcessDocumentWorkflow async Endpoints:
+">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:40059/knowledge-management/">
+	<meta property="og:site_name" content="AI SaaS Documentation">
+	<meta property="og:title" content="AI SaaS Documentation">
+	<meta property="og:description" content="Knowledge Management — Component Design# Tech stack: Go (Gin) · MongoDB · MinIO · Temporal (shared cluster với Chatbot)
+Kiến trúc tổng quan# flowchart TD Client[&#34;🖥️ Browser (React)&#34;] subgraph api_layer[&#34;API Layer&#34;] DocSvc[&#34;document-service\nGin REST API · Stateless\n· CRUD document\n· ACL per tenant\n· Presigned URL&#34;] end subgraph workflow_layer[&#34;Workflow Layer&#34;] Temporal[&#34;Temporal\nDurable Workflow Engine\n(shared với Chatbot)&#34;] end subgraph worker_layer[&#34;Worker Layer&#34;] Worker[&#34;doc-worker\nTemporal Activity Worker\n· Extract text\n· Normalize\n· Index&#34;] end subgraph storage_layer[&#34;Storage Layer&#34;] Mongo[(&#34;MongoDB\nMetadata &#43; ACL\n· documents&#34;)] MinIO[(&#34;MinIO\nObject Storage\n· bucket per tenant&#34;)] end subgraph downstream[&#34;Downstream (async)&#34;] ChatbotKB[&#34;chatbot-service\n/internal/knowledge/sync&#34;] end Client --&gt;|&#34;POST /api/documents\nmultipart/form-data&#34;| DocSvc Client --&gt;|&#34;GET presigned URL → download&#34;| DocSvc DocSvc --&gt;|&#34;INSERT metadata &#43; ACL&#34;| Mongo DocSvc --&gt;|&#34;PutObject\nbucket: tenant-{id}&#34;| MinIO DocSvc --&gt;|&#34;StartWorkflow&#34;| Temporal Temporal --&gt;|&#34;Dispatch activities&#34;| Worker Worker --&gt;|&#34;HTTP notify&#34;| ChatbotKB Luồng xử lý# 1. Upload document# Browser └─► POST /api/documents (multipart/form-data) │ ├─► Validate: mime type, size ≤ 100MB, tenant quota ├─► Stream upload → MinIO bucket: tenant-{tenantID} │ key: {docID}/{filename} │ ├─► INSERT metadata → MongoDB { status: &#34;processing&#34; } │ └─► StartWorkflow: ProcessDocumentWorkflow(docID, tenantID) (async — trả response về client ngay, không chờ workflow)2. ProcessDocumentWorkflow (Temporal)# ProcessDocumentWorkflow │ ├─► ExtractTextActivity │ └─ Lấy file từ MinIO → extract text │ PDF: pdf-parse · DOCX: mammoth · TXT: pass-through │ ├─► NormalizeTextActivity │ └─ Unicode NFC, bỏ HTML tags, tách chunks │ ├─► SyncChatbotActivity │ └─ HTTP POST chatbot-service/internal/knowledge/sync │ └─► FinalizeActivity └─ UPDATE documents.status → &#34;ready&#34;3. Download document# Browser └─► GET /api/documents/{id}/download │ ├─► Kiểm tra ACL: user có quyền đọc không └─► Trả về presigned URL MinIO (TTL 15 phút) Browser download trực tiếp từ MinIO4. Xóa document# Browser └─► DELETE /api/documents/{id} │ ├─► Soft delete MongoDB { status: &#34;deleted&#34; } ├─► DeleteObject MinIO └─► StartWorkflow: ProcessDocumentWorkflow(action: &#34;delete&#34;) → chatbot-service xóa khỏi knowledge base Components# document-service (Go · Gin)# Validate JWT, extract tenant_id — inject vào mọi operation Enforce ACL: owner, viewer, editor per document Upload stream thẳng lên MinIO, không buffer trên service Sau upload: trigger ProcessDocumentWorkflow async Endpoints:">
+	<meta property="og:locale" content="vi">
+	<meta property="og:type" content="article">
+
+
+	<meta itemprop="name" content="AI SaaS Documentation">
+	<meta itemprop="description" content="Knowledge Management — Component Design# Tech stack: Go (Gin) · MongoDB · MinIO · Temporal (shared cluster với Chatbot)
+Kiến trúc tổng quan# flowchart TD Client[&#34;🖥️ Browser (React)&#34;] subgraph api_layer[&#34;API Layer&#34;] DocSvc[&#34;document-service\nGin REST API · Stateless\n· CRUD document\n· ACL per tenant\n· Presigned URL&#34;] end subgraph workflow_layer[&#34;Workflow Layer&#34;] Temporal[&#34;Temporal\nDurable Workflow Engine\n(shared với Chatbot)&#34;] end subgraph worker_layer[&#34;Worker Layer&#34;] Worker[&#34;doc-worker\nTemporal Activity Worker\n· Extract text\n· Normalize\n· Index&#34;] end subgraph storage_layer[&#34;Storage Layer&#34;] Mongo[(&#34;MongoDB\nMetadata &#43; ACL\n· documents&#34;)] MinIO[(&#34;MinIO\nObject Storage\n· bucket per tenant&#34;)] end subgraph downstream[&#34;Downstream (async)&#34;] ChatbotKB[&#34;chatbot-service\n/internal/knowledge/sync&#34;] end Client --&gt;|&#34;POST /api/documents\nmultipart/form-data&#34;| DocSvc Client --&gt;|&#34;GET presigned URL → download&#34;| DocSvc DocSvc --&gt;|&#34;INSERT metadata &#43; ACL&#34;| Mongo DocSvc --&gt;|&#34;PutObject\nbucket: tenant-{id}&#34;| MinIO DocSvc --&gt;|&#34;StartWorkflow&#34;| Temporal Temporal --&gt;|&#34;Dispatch activities&#34;| Worker Worker --&gt;|&#34;HTTP notify&#34;| ChatbotKB Luồng xử lý# 1. Upload document# Browser └─► POST /api/documents (multipart/form-data) │ ├─► Validate: mime type, size ≤ 100MB, tenant quota ├─► Stream upload → MinIO bucket: tenant-{tenantID} │ key: {docID}/{filename} │ ├─► INSERT metadata → MongoDB { status: &#34;processing&#34; } │ └─► StartWorkflow: ProcessDocumentWorkflow(docID, tenantID) (async — trả response về client ngay, không chờ workflow)2. ProcessDocumentWorkflow (Temporal)# ProcessDocumentWorkflow │ ├─► ExtractTextActivity │ └─ Lấy file từ MinIO → extract text │ PDF: pdf-parse · DOCX: mammoth · TXT: pass-through │ ├─► NormalizeTextActivity │ └─ Unicode NFC, bỏ HTML tags, tách chunks │ ├─► SyncChatbotActivity │ └─ HTTP POST chatbot-service/internal/knowledge/sync │ └─► FinalizeActivity └─ UPDATE documents.status → &#34;ready&#34;3. Download document# Browser └─► GET /api/documents/{id}/download │ ├─► Kiểm tra ACL: user có quyền đọc không └─► Trả về presigned URL MinIO (TTL 15 phút) Browser download trực tiếp từ MinIO4. Xóa document# Browser └─► DELETE /api/documents/{id} │ ├─► Soft delete MongoDB { status: &#34;deleted&#34; } ├─► DeleteObject MinIO └─► StartWorkflow: ProcessDocumentWorkflow(action: &#34;delete&#34;) → chatbot-service xóa khỏi knowledge base Components# document-service (Go · Gin)# Validate JWT, extract tenant_id — inject vào mọi operation Enforce ACL: owner, viewer, editor per document Upload stream thẳng lên MinIO, không buffer trên service Sau upload: trigger ProcessDocumentWorkflow async Endpoints:">
+	<meta itemprop="wordCount" content="660">
+
+<title>Knowledge Management • AI SaaS Documentation</title>
+<link rel="icon" href="/favicon.png" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:40059/knowledge-management/">
+<link rel="stylesheet" href="/book.min.98c83e4c8e1c8661368bcb29bbaf4dcc9d31b8164f76aae322d82d86a9750c65.css" integrity="sha256-mMg&#43;TI4chmE2i8spu69NzJ0xuBZPdqrjItgthql1DGU=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.ebd6c2bc64c35d00f5748be0be63a8b1744664a3ff852b10135afda5e9ac4ccf.js" integrity="sha256-69bCvGTDXQD1dIvgvmOosXRGZKP/hSsQE1r9pemsTM8=" crossorigin="anonymous"></script>
+
+  
+</head>
+<body dir="ltr" class="book-kind-page book-type-page">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<h2 class="book-brand">
+  <a class="flex align-center" href="/"><span>AI SaaS Documentation</span>
+  </a>
+</h2>
+
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>Knowledge Management</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#kiến-trúc-tổng-quan">Kiến trúc tổng quan</a></li>
+    <li><a href="#luồng-xử-lý">Luồng xử lý</a>
+      <ul>
+        <li><a href="#1-upload-document">1. Upload document</a></li>
+        <li><a href="#2-processdocumentworkflow-temporal">2. ProcessDocumentWorkflow (Temporal)</a></li>
+        <li><a href="#3-download-document">3. Download document</a></li>
+        <li><a href="#4-xóa-document">4. Xóa document</a></li>
+      </ul>
+    </li>
+    <li><a href="#components">Components</a>
+      <ul>
+        <li><a href="#document-service-go--gin">document-service (Go · Gin)</a></li>
+        <li><a href="#doc-worker-temporal-activity-worker--go">doc-worker (Temporal Activity Worker · Go)</a></li>
+        <li><a href="#mongodb">MongoDB</a></li>
+        <li><a href="#minio">MinIO</a></li>
+      </ul>
+    </li>
+    <li><a href="#shared-temporal-với-chatbot">Shared Temporal với Chatbot</a></li>
+    <li><a href="#tenant-isolation">Tenant isolation</a></li>
+    <li><a href="#non-functional-targets">Non-functional targets</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="knowledge-management--component-design">Knowledge Management — Component Design<a class="anchor" href="#knowledge-management--component-design">#</a></h1>
+<p><strong>Tech stack:</strong> Go (Gin) · MongoDB · MinIO · Temporal (shared cluster với Chatbot)</p>
+<hr>
+<h2 id="kiến-trúc-tổng-quan">Kiến trúc tổng quan<a class="anchor" href="#ki%e1%ba%bfn-tr%c3%bac-t%e1%bb%95ng-quan">#</a></h2>
+<pre class="mermaid">flowchart TD
+    Client[&#34;🖥️ Browser (React)&#34;]
+
+    subgraph api_layer[&#34;API Layer&#34;]
+        DocSvc[&#34;document-service\nGin REST API · Stateless\n· CRUD document\n· ACL per tenant\n· Presigned URL&#34;]
+    end
+
+    subgraph workflow_layer[&#34;Workflow Layer&#34;]
+        Temporal[&#34;Temporal\nDurable Workflow Engine\n(shared với Chatbot)&#34;]
+    end
+
+    subgraph worker_layer[&#34;Worker Layer&#34;]
+        Worker[&#34;doc-worker\nTemporal Activity Worker\n· Extract text\n· Normalize\n· Index&#34;]
+    end
+
+    subgraph storage_layer[&#34;Storage Layer&#34;]
+        Mongo[(&#34;MongoDB\nMetadata + ACL\n· documents&#34;)]
+        MinIO[(&#34;MinIO\nObject Storage\n· bucket per tenant&#34;)]
+    end
+
+    subgraph downstream[&#34;Downstream (async)&#34;]
+        ChatbotKB[&#34;chatbot-service\n/internal/knowledge/sync&#34;]
+    end
+
+    Client --&gt;|&#34;POST /api/documents\nmultipart/form-data&#34;| DocSvc
+    Client --&gt;|&#34;GET presigned URL → download&#34;| DocSvc
+
+    DocSvc --&gt;|&#34;INSERT metadata + ACL&#34;| Mongo
+    DocSvc --&gt;|&#34;PutObject\nbucket: tenant-{id}&#34;| MinIO
+    DocSvc --&gt;|&#34;StartWorkflow&#34;| Temporal
+
+    Temporal --&gt;|&#34;Dispatch activities&#34;| Worker
+    Worker --&gt;|&#34;HTTP notify&#34;| ChatbotKB</pre><script src="/mermaid.min.js"></script><script>mermaid.initialize({"flowchart":{"useMaxWidth":true},"theme":"default"})</script><hr>
+<h2 id="luồng-xử-lý">Luồng xử lý<a class="anchor" href="#lu%e1%bb%93ng-x%e1%bb%ad-l%c3%bd">#</a></h2>
+<h3 id="1-upload-document">1. Upload document<a class="anchor" href="#1-upload-document">#</a></h3>
+<pre tabindex="0"><code>Browser
+  └─► POST /api/documents  (multipart/form-data)
+          │
+          ├─► Validate: mime type, size ≤ 100MB, tenant quota
+          ├─► Stream upload → MinIO  bucket: tenant-{tenantID}
+          │       key: {docID}/{filename}
+          │
+          ├─► INSERT metadata → MongoDB  { status: &#34;processing&#34; }
+          │
+          └─► StartWorkflow: ProcessDocumentWorkflow(docID, tenantID)
+                  (async — trả response về client ngay, không chờ workflow)</code></pre><h3 id="2-processdocumentworkflow-temporal">2. ProcessDocumentWorkflow (Temporal)<a class="anchor" href="#2-processdocumentworkflow-temporal">#</a></h3>
+<pre tabindex="0"><code>ProcessDocumentWorkflow
+  │
+  ├─► ExtractTextActivity
+  │       └─ Lấy file từ MinIO → extract text
+  │           PDF: pdf-parse · DOCX: mammoth · TXT: pass-through
+  │
+  ├─► NormalizeTextActivity
+  │       └─ Unicode NFC, bỏ HTML tags, tách chunks
+  │
+  ├─► SyncChatbotActivity
+  │       └─ HTTP POST chatbot-service/internal/knowledge/sync
+  │
+  └─► FinalizeActivity
+          └─ UPDATE documents.status → &#34;ready&#34;</code></pre><h3 id="3-download-document">3. Download document<a class="anchor" href="#3-download-document">#</a></h3>
+<pre tabindex="0"><code>Browser
+  └─► GET /api/documents/{id}/download
+          │
+          ├─► Kiểm tra ACL: user có quyền đọc không
+          └─► Trả về presigned URL MinIO (TTL 15 phút)
+                  Browser download trực tiếp từ MinIO</code></pre><h3 id="4-xóa-document">4. Xóa document<a class="anchor" href="#4-x%c3%b3a-document">#</a></h3>
+<pre tabindex="0"><code>Browser
+  └─► DELETE /api/documents/{id}
+          │
+          ├─► Soft delete MongoDB  { status: &#34;deleted&#34; }
+          ├─► DeleteObject MinIO
+          └─► StartWorkflow: ProcessDocumentWorkflow(action: &#34;delete&#34;)
+                  → chatbot-service xóa khỏi knowledge base</code></pre><hr>
+<h2 id="components">Components<a class="anchor" href="#components">#</a></h2>
+<h3 id="document-service-go--gin">document-service (Go · Gin)<a class="anchor" href="#document-service-go--gin">#</a></h3>
+<ul>
+<li>Validate JWT, extract <code>tenant_id</code> — inject vào mọi operation</li>
+<li>Enforce ACL: owner, viewer, editor per document</li>
+<li>Upload stream thẳng lên MinIO, không buffer trên service</li>
+<li>Sau upload: trigger <code>ProcessDocumentWorkflow</code> async</li>
+</ul>
+<p><strong>Endpoints:</strong></p>
+<table>
+	<thead>
+			<tr>
+					<th>Method</th>
+					<th>Path</th>
+					<th>Mô tả</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>POST</code></td>
+					<td><code>/api/documents</code></td>
+					<td>Upload document mới</td>
+			</tr>
+			<tr>
+					<td><code>GET</code></td>
+					<td><code>/api/documents</code></td>
+					<td>Danh sách document của tenant</td>
+			</tr>
+			<tr>
+					<td><code>GET</code></td>
+					<td><code>/api/documents/{id}</code></td>
+					<td>Metadata + trạng thái xử lý</td>
+			</tr>
+			<tr>
+					<td><code>PATCH</code></td>
+					<td><code>/api/documents/{id}</code></td>
+					<td>Cập nhật title, tags</td>
+			</tr>
+			<tr>
+					<td><code>DELETE</code></td>
+					<td><code>/api/documents/{id}</code></td>
+					<td>Soft delete</td>
+			</tr>
+			<tr>
+					<td><code>GET</code></td>
+					<td><code>/api/documents/{id}/download</code></td>
+					<td>Presigned URL download</td>
+			</tr>
+			<tr>
+					<td><code>PUT</code></td>
+					<td><code>/api/documents/{id}/acl</code></td>
+					<td>Cập nhật quyền truy cập</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h3 id="doc-worker-temporal-activity-worker--go">doc-worker (Temporal Activity Worker · Go)<a class="anchor" href="#doc-worker-temporal-activity-worker--go">#</a></h3>
+<p>Task queue: <code>doc-processing</code> — tách với chatbot <code>chat-queue</code>, dùng chung Temporal server.</p>
+<p><strong>ExtractTextActivity:</strong></p>
+<ul>
+<li>Lấy object từ MinIO theo <code>{tenantID}/{docID}/{filename}</code></li>
+<li><code>application/pdf</code> → <code>pdfcpu</code> hoặc <code>go-fitz</code></li>
+<li><code>application/vnd.openxmlformats...</code> → shell <code>docx2txt</code></li>
+<li><code>text/plain</code>, <code>text/markdown</code> → đọc thẳng</li>
+<li>Giới hạn: max 500KB text sau extract</li>
+</ul>
+<p><strong>NormalizeTextActivity:</strong></p>
+<ul>
+<li>Unicode NFC, bỏ ký tự control, bỏ HTML tags</li>
+<li>Tách thành chunks ≤ 1000 ký tự (overlap 100)</li>
+</ul>
+<p><strong>SyncChatbotActivity:</strong></p>
+<ul>
+<li>HTTP POST <code>chatbot-service/internal/knowledge/sync</code>, timeout 500ms, fire-and-forget</li>
+</ul>
+<p><strong>FinalizeActivity:</strong></p>
+<ul>
+<li>UPDATE <code>documents.status</code> → <code>ready</code> hoặc <code>failed</code></li>
+</ul>
+<hr>
+<h3 id="mongodb">MongoDB<a class="anchor" href="#mongodb">#</a></h3>
+<p><strong>Collection <code>documents</code>:</strong></p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-javascript" data-lang="javascript"><span style="display:flex;"><span>{
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">_id</span><span style="color:#f92672">:</span> <span style="color:#a6e22e">ObjectId</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">doc_id</span><span style="color:#f92672">:</span> <span style="color:#e6db74">&#34;uuid&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">tenant_id</span><span style="color:#f92672">:</span> <span style="color:#e6db74">&#34;tenant-abc&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">title</span><span style="color:#f92672">:</span> <span style="color:#e6db74">&#34;Hợp đồng Q1 2026.pdf&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">mime_type</span><span style="color:#f92672">:</span> <span style="color:#e6db74">&#34;application/pdf&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">size_bytes</span><span style="color:#f92672">:</span> <span style="color:#ae81ff">2048000</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">minio_key</span><span style="color:#f92672">:</span> <span style="color:#e6db74">&#34;{docID}/filename.pdf&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">tags</span><span style="color:#f92672">:</span> [<span style="color:#e6db74">&#34;hợp đồng&#34;</span>, <span style="color:#e6db74">&#34;Q1&#34;</span>],
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">acl</span><span style="color:#f92672">:</span> {
+</span></span><span style="display:flex;"><span>    <span style="color:#a6e22e">owner_id</span><span style="color:#f92672">:</span> <span style="color:#e6db74">&#34;user-uuid&#34;</span>,
+</span></span><span style="display:flex;"><span>    <span style="color:#a6e22e">viewers</span><span style="color:#f92672">:</span> [<span style="color:#e6db74">&#34;user-1&#34;</span>, <span style="color:#e6db74">&#34;user-2&#34;</span>],
+</span></span><span style="display:flex;"><span>    <span style="color:#a6e22e">editors</span><span style="color:#f92672">:</span> [<span style="color:#e6db74">&#34;user-3&#34;</span>]
+</span></span><span style="display:flex;"><span>  },
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">status</span><span style="color:#f92672">:</span> <span style="color:#e6db74">&#34;processing | ready | failed | deleted&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">workflow_id</span><span style="color:#f92672">:</span> <span style="color:#e6db74">&#34;temporal-workflow-uuid&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">created_by</span><span style="color:#f92672">:</span> <span style="color:#e6db74">&#34;user-uuid&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">created_at</span><span style="color:#f92672">:</span> <span style="color:#a6e22e">ISODate</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#a6e22e">updated_at</span><span style="color:#f92672">:</span> <span style="color:#a6e22e">ISODate</span>
+</span></span><span style="display:flex;"><span>}</span></span></code></pre></div><p><strong>Indexes:</strong></p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-javascript" data-lang="javascript"><span style="display:flex;"><span><span style="color:#a6e22e">db</span>.<span style="color:#a6e22e">documents</span>.<span style="color:#a6e22e">createIndex</span>({ <span style="color:#a6e22e">tenant_id</span><span style="color:#f92672">:</span> <span style="color:#ae81ff">1</span>, <span style="color:#a6e22e">status</span><span style="color:#f92672">:</span> <span style="color:#ae81ff">1</span>, <span style="color:#a6e22e">updated_at</span><span style="color:#f92672">:</span> <span style="color:#f92672">-</span><span style="color:#ae81ff">1</span> })
+</span></span><span style="display:flex;"><span><span style="color:#a6e22e">db</span>.<span style="color:#a6e22e">documents</span>.<span style="color:#a6e22e">createIndex</span>({ <span style="color:#a6e22e">tenant_id</span><span style="color:#f92672">:</span> <span style="color:#ae81ff">1</span>, <span style="color:#a6e22e">tags</span><span style="color:#f92672">:</span> <span style="color:#ae81ff">1</span> })
+</span></span><span style="display:flex;"><span><span style="color:#a6e22e">db</span>.<span style="color:#a6e22e">documents</span>.<span style="color:#a6e22e">createIndex</span>({ <span style="color:#a6e22e">tenant_id</span><span style="color:#f92672">:</span> <span style="color:#ae81ff">1</span>, <span style="color:#e6db74">&#34;acl.owner_id&#34;</span><span style="color:#f92672">:</span> <span style="color:#ae81ff">1</span> })</span></span></code></pre></div><hr>
+<h3 id="minio">MinIO<a class="anchor" href="#minio">#</a></h3>
+<p><strong>Bucket strategy:</strong> một bucket per tenant → <code>tenant-{tenantID}</code></p>
+<pre tabindex="0"><code>tenant-abc/
+  └─ {docID}/original-filename.pdf</code></pre><ul>
+<li>Bucket tạo tự động khi tenant provisioned (Onboarding workflow)</li>
+<li>Server-side encryption: AES-256 (MinIO SSE-S3)</li>
+<li>Presigned URL TTL: 15 phút (download)</li>
+</ul>
+<p><strong>Quota per tenant</strong> (check trước khi upload):</p>
+<table>
+	<thead>
+			<tr>
+					<th>Plan</th>
+					<th>Quota</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Free</td>
+					<td>1 GB</td>
+			</tr>
+			<tr>
+					<td>Pro</td>
+					<td>50 GB</td>
+			</tr>
+			<tr>
+					<td>Enterprise</td>
+					<td>Configurable</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="shared-temporal-với-chatbot">Shared Temporal với Chatbot<a class="anchor" href="#shared-temporal-v%e1%bb%9bi-chatbot">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>doc-worker</th>
+					<th>chatbot worker</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Task queue</td>
+					<td><code>doc-processing</code></td>
+					<td><code>chat-queue</code></td>
+			</tr>
+			<tr>
+					<td>Workflow</td>
+					<td><code>ProcessDocumentWorkflow</code></td>
+					<td><code>ChatStreamWorkflow</code></td>
+			</tr>
+			<tr>
+					<td>Temporal server</td>
+					<td><strong>chung</strong></td>
+					<td><strong>chung</strong></td>
+			</tr>
+			<tr>
+					<td>Namespace</td>
+					<td><code>saas-platform</code></td>
+					<td><code>saas-platform</code></td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="tenant-isolation">Tenant isolation<a class="anchor" href="#tenant-isolation">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Layer</th>
+					<th>Cơ chế</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>document-service</td>
+					<td>JWT → <code>tenant_id</code> inject vào mọi query và MinIO key</td>
+			</tr>
+			<tr>
+					<td>MongoDB</td>
+					<td>Mọi query bắt buộc <code>{ tenant_id }</code> filter</td>
+			</tr>
+			<tr>
+					<td>MinIO</td>
+					<td>Bucket riêng per tenant: <code>tenant-{tenantID}</code></td>
+			</tr>
+			<tr>
+					<td>ACL</td>
+					<td>Kiểm tra <code>acl.viewers/editors</code> trước khi trả presigned URL</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="non-functional-targets">Non-functional targets<a class="anchor" href="#non-functional-targets">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Metric</th>
+					<th>Target</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Upload max size</td>
+					<td>100MB</td>
+			</tr>
+			<tr>
+					<td>Upload</td>
+					<td>Stream thẳng MinIO, không buffer trên service</td>
+			</tr>
+			<tr>
+					<td>Download</td>
+					<td>Presigned URL — không qua service</td>
+			</tr>
+			<tr>
+					<td>Status <code>ready</code> sau upload</td>
+					<td>≤ 30s (file ≤ 10MB)</td>
+			</tr>
+			<tr>
+					<td>Quota check</td>
+					<td>≤ 100ms</td>
+			</tr>
+	</tbody>
+</table>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#kiến-trúc-tổng-quan">Kiến trúc tổng quan</a></li>
+    <li><a href="#luồng-xử-lý">Luồng xử lý</a>
+      <ul>
+        <li><a href="#1-upload-document">1. Upload document</a></li>
+        <li><a href="#2-processdocumentworkflow-temporal">2. ProcessDocumentWorkflow (Temporal)</a></li>
+        <li><a href="#3-download-document">3. Download document</a></li>
+        <li><a href="#4-xóa-document">4. Xóa document</a></li>
+      </ul>
+    </li>
+    <li><a href="#components">Components</a>
+      <ul>
+        <li><a href="#document-service-go--gin">document-service (Go · Gin)</a></li>
+        <li><a href="#doc-worker-temporal-activity-worker--go">doc-worker (Temporal Activity Worker · Go)</a></li>
+        <li><a href="#mongodb">MongoDB</a></li>
+        <li><a href="#minio">MinIO</a></li>
+      </ul>
+    </li>
+    <li><a href="#shared-temporal-với-chatbot">Shared Temporal với Chatbot</a></li>
+    <li><a href="#tenant-isolation">Tenant isolation</a></li>
+    <li><a href="#non-functional-targets">Non-functional targets</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

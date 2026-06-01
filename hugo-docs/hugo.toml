@@ -1,0 +1,9 @@
+baseURL = "http://localhost:1313/"
+languageCode = "vi"
+title = "AI SaaS Documentation"
+theme = "book"
+
+[params]
+  BookTheme = "auto"
+  BookToC = true
+  BookSearch = true

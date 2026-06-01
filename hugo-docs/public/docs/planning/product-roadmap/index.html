@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="vi" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1314&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Product Roadmap — SaaS Platform# Vision# Nền tảng SaaS tích hợp Chatbot AI, quản lý tri thức và tìm kiếm thông minh — giúp doanh nghiệp tự động hóa hỗ trợ nội bộ và khai thác hiệu quả tài liệu tổ chức.
+OKRs# Phase 1 — On-Premise (Q2 2026)# Objective Key Results Deliver sản phẩm core cho khách on-premise KR1: On-Premise v1.0 launch tuần 10 · KR2: UAT 10/10 passed · KR3: 0 critical bug Platform ổn định và vận hành được KR1: Uptime ≥ 99.5% · KR2: Operator vận hành không cần dev support · KR3: Alert tự động khi có sự cố Khách hàng on-premise dùng được ngay KR1: Onboarding &lt; 30 phút · KR2: Chatbot trả lời ≤ 3s · KR3: Search latency p95 &lt; 500ms Phase 2 — SaaS (Q3 2026)# Objective Key Results Mở kênh doanh thu tự động KR1: Self-signup → trial tự động · KR2: First paying SaaS customer tuần 14 · KR3: Payment VNPay hoạt động Nâng cao chất lượng sản phẩm KR1: Chatbot RAG accuracy ≥ 80% · KR2: Streaming response &lt; 1s first token · KR3: p95 &lt; 500ms toàn bộ endpoints Scale lên nhiều tenant KR1: 1000 concurrent users · KR2: Per-tenant quota enforcement · KR3: Cost per tenant có thể đo được Roadmap theo Phase# Phase 1 — On-Premise (Tuần 1–10)# Tuần 1–2 │ Sprint 0 │ Setup: Keycloak · Traefik · CI/CD · Monorepo Tuần 3–4 │ Sprint 1 │ IAM · Tenant Management · Chatbot Core │ │ ↳ Demo nội bộ cho khách on-premise cuối sprint Tuần 5–6 │ Sprint 2 │ Knowledge Management · Search · Chatbot Enhancement │ │ ↳ First real value: Chatbot &#43; Tài liệu dùng được Tuần 7–8 │ Sprint 3 │ Audit Trails · Admin system · Observability │ │ ↳ Platform operator-ready Tuần 9–10 │ Sprint 4 │ Stabilization · UAT · Security audit │ │ ↳ ★ On-Premise v1.0 LAUNCHPhase 2 — SaaS (Tuần 11–18)# Tuần 11–12 │ Sprint 5 │ [Monetization] Subscription · Payment (VNPay) · Notification │ │ [Product] Chatbot: RAG · Streaming response Tuần 13–14 │ Sprint 6 │ [Monetization] Billing &amp; Quota · Self-service signup · Rate limit per plan │ │ [Product] Knowledge Management: Tagging · Auto-index → Search Tuần 15–16 │ Sprint 7 │ [Monetization] Analytics &amp; Reporting · SaaS Admin dashboard │ │ [Product] Search: Relevance tuning · Per-tenant index Tuần 17–18 │ Sprint 8 │ Stabilization · Load test · VNPay hardening │ │ ↳ ★ SaaS v1.0 LAUNCH Feature Map theo Domain# ⟂ Cross-domain# Domain Phase 1 Phase 2 IAM ✅ Keycloak · User Service · RBAC — Tenant Management ✅ CRUD · Onboarding · Isolation — Audit Trails ✅ Collect · Query · Immutable store — Notification — ✅ Email · Push · Webhook · Preferences Billing &amp; Quota — ✅ Billing · Quota · Invoice Subscription &amp; Plan — ✅ Free/Pro/Enterprise · Trial · Upgrade Payment — ✅ VNPay integration Analytics &amp; Reporting — ✅ Events · Reports · Export 🚀 Product Domain# Domain Phase 1 Phase 2 Chatbot ✅ Core: hội thoại · session · LLM call ✅ RAG · Streaming · Quota-aware · Human handoff Knowledge Management ✅ CRUD metadata · 3rd-party storage ✅ Tagging · Folder · Auto-index · Version history Search ✅ Proxy layer · Basic query ✅ Relevance tuning · Per-tenant isolation ⚙️ Operator# Domain Phase 1 Phase 2 Admin system ✅ Portal · User Mgmt · Config · Feature Flag ✅ SaaS dashboard: MRR · Churn · Tenant health Observability ✅ Tracing · Metrics · Logging · Alerting — Backlog (Ngoài scope hiện tại)# Feature Ưu tiên Trigger để làm Human handoff (Live chat) Trung bình Phase 2 Sprint 8 Mobile app Thấp Sau khi web SaaS ổn định Multi-language chatbot Trung bình Khi có nhu cầu từ khách � ">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:1314/docs/planning/product-roadmap/">
+	<meta property="og:site_name" content="AI SaaS Documentation">
+	<meta property="og:title" content="Product Roadmap">
+	<meta property="og:description" content="Product Roadmap — SaaS Platform# Vision# Nền tảng SaaS tích hợp Chatbot AI, quản lý tri thức và tìm kiếm thông minh — giúp doanh nghiệp tự động hóa hỗ trợ nội bộ và khai thác hiệu quả tài liệu tổ chức.
+OKRs# Phase 1 — On-Premise (Q2 2026)# Objective Key Results Deliver sản phẩm core cho khách on-premise KR1: On-Premise v1.0 launch tuần 10 · KR2: UAT 10/10 passed · KR3: 0 critical bug Platform ổn định và vận hành được KR1: Uptime ≥ 99.5% · KR2: Operator vận hành không cần dev support · KR3: Alert tự động khi có sự cố Khách hàng on-premise dùng được ngay KR1: Onboarding &lt; 30 phút · KR2: Chatbot trả lời ≤ 3s · KR3: Search latency p95 &lt; 500ms Phase 2 — SaaS (Q3 2026)# Objective Key Results Mở kênh doanh thu tự động KR1: Self-signup → trial tự động · KR2: First paying SaaS customer tuần 14 · KR3: Payment VNPay hoạt động Nâng cao chất lượng sản phẩm KR1: Chatbot RAG accuracy ≥ 80% · KR2: Streaming response &lt; 1s first token · KR3: p95 &lt; 500ms toàn bộ endpoints Scale lên nhiều tenant KR1: 1000 concurrent users · KR2: Per-tenant quota enforcement · KR3: Cost per tenant có thể đo được Roadmap theo Phase# Phase 1 — On-Premise (Tuần 1–10)# Tuần 1–2 │ Sprint 0 │ Setup: Keycloak · Traefik · CI/CD · Monorepo Tuần 3–4 │ Sprint 1 │ IAM · Tenant Management · Chatbot Core │ │ ↳ Demo nội bộ cho khách on-premise cuối sprint Tuần 5–6 │ Sprint 2 │ Knowledge Management · Search · Chatbot Enhancement │ │ ↳ First real value: Chatbot &#43; Tài liệu dùng được Tuần 7–8 │ Sprint 3 │ Audit Trails · Admin system · Observability │ │ ↳ Platform operator-ready Tuần 9–10 │ Sprint 4 │ Stabilization · UAT · Security audit │ │ ↳ ★ On-Premise v1.0 LAUNCHPhase 2 — SaaS (Tuần 11–18)# Tuần 11–12 │ Sprint 5 │ [Monetization] Subscription · Payment (VNPay) · Notification │ │ [Product] Chatbot: RAG · Streaming response Tuần 13–14 │ Sprint 6 │ [Monetization] Billing &amp; Quota · Self-service signup · Rate limit per plan │ │ [Product] Knowledge Management: Tagging · Auto-index → Search Tuần 15–16 │ Sprint 7 │ [Monetization] Analytics &amp; Reporting · SaaS Admin dashboard │ │ [Product] Search: Relevance tuning · Per-tenant index Tuần 17–18 │ Sprint 8 │ Stabilization · Load test · VNPay hardening │ │ ↳ ★ SaaS v1.0 LAUNCH Feature Map theo Domain# ⟂ Cross-domain# Domain Phase 1 Phase 2 IAM ✅ Keycloak · User Service · RBAC — Tenant Management ✅ CRUD · Onboarding · Isolation — Audit Trails ✅ Collect · Query · Immutable store — Notification — ✅ Email · Push · Webhook · Preferences Billing &amp; Quota — ✅ Billing · Quota · Invoice Subscription &amp; Plan — ✅ Free/Pro/Enterprise · Trial · Upgrade Payment — ✅ VNPay integration Analytics &amp; Reporting — ✅ Events · Reports · Export 🚀 Product Domain# Domain Phase 1 Phase 2 Chatbot ✅ Core: hội thoại · session · LLM call ✅ RAG · Streaming · Quota-aware · Human handoff Knowledge Management ✅ CRUD metadata · 3rd-party storage ✅ Tagging · Folder · Auto-index · Version history Search ✅ Proxy layer · Basic query ✅ Relevance tuning · Per-tenant isolation ⚙️ Operator# Domain Phase 1 Phase 2 Admin system ✅ Portal · User Mgmt · Config · Feature Flag ✅ SaaS dashboard: MRR · Churn · Tenant health Observability ✅ Tracing · Metrics · Logging · Alerting — Backlog (Ngoài scope hiện tại)# Feature Ưu tiên Trigger để làm Human handoff (Live chat) Trung bình Phase 2 Sprint 8 Mobile app Thấp Sau khi web SaaS ổn định Multi-language chatbot Trung bình Khi có nhu cầu từ khách �">
+	<meta property="og:locale" content="vi">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+
+
+	<meta itemprop="name" content="Product Roadmap">
+	<meta itemprop="description" content="Product Roadmap — SaaS Platform# Vision# Nền tảng SaaS tích hợp Chatbot AI, quản lý tri thức và tìm kiếm thông minh — giúp doanh nghiệp tự động hóa hỗ trợ nội bộ và khai thác hiệu quả tài liệu tổ chức.
+OKRs# Phase 1 — On-Premise (Q2 2026)# Objective Key Results Deliver sản phẩm core cho khách on-premise KR1: On-Premise v1.0 launch tuần 10 · KR2: UAT 10/10 passed · KR3: 0 critical bug Platform ổn định và vận hành được KR1: Uptime ≥ 99.5% · KR2: Operator vận hành không cần dev support · KR3: Alert tự động khi có sự cố Khách hàng on-premise dùng được ngay KR1: Onboarding &lt; 30 phút · KR2: Chatbot trả lời ≤ 3s · KR3: Search latency p95 &lt; 500ms Phase 2 — SaaS (Q3 2026)# Objective Key Results Mở kênh doanh thu tự động KR1: Self-signup → trial tự động · KR2: First paying SaaS customer tuần 14 · KR3: Payment VNPay hoạt động Nâng cao chất lượng sản phẩm KR1: Chatbot RAG accuracy ≥ 80% · KR2: Streaming response &lt; 1s first token · KR3: p95 &lt; 500ms toàn bộ endpoints Scale lên nhiều tenant KR1: 1000 concurrent users · KR2: Per-tenant quota enforcement · KR3: Cost per tenant có thể đo được Roadmap theo Phase# Phase 1 — On-Premise (Tuần 1–10)# Tuần 1–2 │ Sprint 0 │ Setup: Keycloak · Traefik · CI/CD · Monorepo Tuần 3–4 │ Sprint 1 │ IAM · Tenant Management · Chatbot Core │ │ ↳ Demo nội bộ cho khách on-premise cuối sprint Tuần 5–6 │ Sprint 2 │ Knowledge Management · Search · Chatbot Enhancement │ │ ↳ First real value: Chatbot &#43; Tài liệu dùng được Tuần 7–8 │ Sprint 3 │ Audit Trails · Admin system · Observability │ │ ↳ Platform operator-ready Tuần 9–10 │ Sprint 4 │ Stabilization · UAT · Security audit │ │ ↳ ★ On-Premise v1.0 LAUNCHPhase 2 — SaaS (Tuần 11–18)# Tuần 11–12 │ Sprint 5 │ [Monetization] Subscription · Payment (VNPay) · Notification │ │ [Product] Chatbot: RAG · Streaming response Tuần 13–14 │ Sprint 6 │ [Monetization] Billing &amp; Quota · Self-service signup · Rate limit per plan │ │ [Product] Knowledge Management: Tagging · Auto-index → Search Tuần 15–16 │ Sprint 7 │ [Monetization] Analytics &amp; Reporting · SaaS Admin dashboard │ │ [Product] Search: Relevance tuning · Per-tenant index Tuần 17–18 │ Sprint 8 │ Stabilization · Load test · VNPay hardening │ │ ↳ ★ SaaS v1.0 LAUNCH Feature Map theo Domain# ⟂ Cross-domain# Domain Phase 1 Phase 2 IAM ✅ Keycloak · User Service · RBAC — Tenant Management ✅ CRUD · Onboarding · Isolation — Audit Trails ✅ Collect · Query · Immutable store — Notification — ✅ Email · Push · Webhook · Preferences Billing &amp; Quota — ✅ Billing · Quota · Invoice Subscription &amp; Plan — ✅ Free/Pro/Enterprise · Trial · Upgrade Payment — ✅ VNPay integration Analytics &amp; Reporting — ✅ Events · Reports · Export 🚀 Product Domain# Domain Phase 1 Phase 2 Chatbot ✅ Core: hội thoại · session · LLM call ✅ RAG · Streaming · Quota-aware · Human handoff Knowledge Management ✅ CRUD metadata · 3rd-party storage ✅ Tagging · Folder · Auto-index · Version history Search ✅ Proxy layer · Basic query ✅ Relevance tuning · Per-tenant isolation ⚙️ Operator# Domain Phase 1 Phase 2 Admin system ✅ Portal · User Mgmt · Config · Feature Flag ✅ SaaS dashboard: MRR · Churn · Tenant health Observability ✅ Tracing · Metrics · Logging · Alerting — Backlog (Ngoài scope hiện tại)# Feature Ưu tiên Trigger để làm Human handoff (Live chat) Trung bình Phase 2 Sprint 8 Mobile app Thấp Sau khi web SaaS ổn định Multi-language chatbot Trung bình Khi có nhu cầu từ khách �">
+	<meta itemprop="wordCount" content="640">
+
+<title>Product Roadmap • AI SaaS Documentation</title>
+<link rel="icon" href="/favicon.png" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:1314/docs/planning/product-roadmap/">
+<link rel="stylesheet" href="/book.min.98c83e4c8e1c8661368bcb29bbaf4dcc9d31b8164f76aae322d82d86a9750c65.css" integrity="sha256-mMg&#43;TI4chmE2i8spu69NzJ0xuBZPdqrjItgthql1DGU=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.2a5aa5b4c8587f0eebc1bb7e3b139a03d1dea56d9bd31c195f2667433cdcf3af.js" integrity="sha256-KlqltMhYfw7rwbt&#43;OxOaA9HepW2b0xwZXyZnQzzc868=" crossorigin="anonymous"></script>
+
+  
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<h2 class="book-brand">
+  <a class="flex align-center" href="/"><span>AI SaaS Documentation</span>
+  </a>
+</h2>
+
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Overview</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/overview/domain-architecture/" class="">
+      Domain Architecture</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Thiết kế</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/admin/" class="">
+      Admin</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/audit-log/" class="">
+      Audit Log</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/chatbot/" class="">
+      Chatbot</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/identity-access/" class="">
+      Identity Access</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/knowledge-management/" class="">
+      Knowledge Management</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/notification/" class="">
+      Notification</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/observability/" class="">
+      Observability</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/search/" class="">
+      Search</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/tenant-management/" class="">
+      Tenant Management</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Kế hoạch</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/agile-charter/" class="">
+      Agile Charter</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/product-roadmap/" class="active">
+      Product Roadmap</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/release-plan/" class="">
+      Release Plan</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/risk-register/" class="">
+      Risk Register</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/sprint-plan/" class="">
+      Sprint Plan</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/" class="">
+      Phase 1</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/overview/" class="">
+      Overview</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/risk/" class="">
+      Risk</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/sprint-plan/" class="">
+      Sprint Plan</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>Product Roadmap</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#vision">Vision</a></li>
+    <li><a href="#okrs">OKRs</a>
+      <ul>
+        <li><a href="#phase-1--on-premise-q2-2026">Phase 1 — On-Premise (Q2 2026)</a></li>
+        <li><a href="#phase-2--saas-q3-2026">Phase 2 — SaaS (Q3 2026)</a></li>
+      </ul>
+    </li>
+    <li><a href="#roadmap-theo-phase">Roadmap theo Phase</a>
+      <ul>
+        <li><a href="#phase-1--on-premise-tuần-110">Phase 1 — On-Premise (Tuần 1–10)</a></li>
+        <li><a href="#phase-2--saas-tuần-1118">Phase 2 — SaaS (Tuần 11–18)</a></li>
+      </ul>
+    </li>
+    <li><a href="#feature-map-theo-domain">Feature Map theo Domain</a>
+      <ul>
+        <li><a href="#-cross-domain">⟂ Cross-domain</a></li>
+        <li><a href="#-product-domain">🚀 Product Domain</a></li>
+        <li><a href="#-operator">⚙️ Operator</a></li>
+      </ul>
+    </li>
+    <li><a href="#backlog-ngoài-scope-hiện-tại">Backlog (Ngoài scope hiện tại)</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="product-roadmap--saas-platform">Product Roadmap — SaaS Platform<a class="anchor" href="#product-roadmap--saas-platform">#</a></h1>
+<hr>
+<h2 id="vision">Vision<a class="anchor" href="#vision">#</a></h2>
+<blockquote class='book-hint '>
+<p>Nền tảng SaaS tích hợp Chatbot AI, quản lý tri thức và tìm kiếm thông minh — giúp doanh nghiệp tự động hóa hỗ trợ nội bộ và khai thác hiệu quả tài liệu tổ chức.</p>
+</blockquote><hr>
+<h2 id="okrs">OKRs<a class="anchor" href="#okrs">#</a></h2>
+<h3 id="phase-1--on-premise-q2-2026">Phase 1 — On-Premise (Q2 2026)<a class="anchor" href="#phase-1--on-premise-q2-2026">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Objective</th>
+					<th>Key Results</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Deliver sản phẩm core cho khách on-premise</td>
+					<td>KR1: On-Premise v1.0 launch tuần 10 · KR2: UAT 10/10 passed · KR3: 0 critical bug</td>
+			</tr>
+			<tr>
+					<td>Platform ổn định và vận hành được</td>
+					<td>KR1: Uptime ≥ 99.5% · KR2: Operator vận hành không cần dev support · KR3: Alert tự động khi có sự cố</td>
+			</tr>
+			<tr>
+					<td>Khách hàng on-premise dùng được ngay</td>
+					<td>KR1: Onboarding &lt; 30 phút · KR2: Chatbot trả lời ≤ 3s · KR3: Search latency p95 &lt; 500ms</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="phase-2--saas-q3-2026">Phase 2 — SaaS (Q3 2026)<a class="anchor" href="#phase-2--saas-q3-2026">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Objective</th>
+					<th>Key Results</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Mở kênh doanh thu tự động</td>
+					<td>KR1: Self-signup → trial tự động · KR2: First paying SaaS customer tuần 14 · KR3: Payment VNPay hoạt động</td>
+			</tr>
+			<tr>
+					<td>Nâng cao chất lượng sản phẩm</td>
+					<td>KR1: Chatbot RAG accuracy ≥ 80% · KR2: Streaming response &lt; 1s first token · KR3: p95 &lt; 500ms toàn bộ endpoints</td>
+			</tr>
+			<tr>
+					<td>Scale lên nhiều tenant</td>
+					<td>KR1: 1000 concurrent users · KR2: Per-tenant quota enforcement · KR3: Cost per tenant có thể đo được</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="roadmap-theo-phase">Roadmap theo Phase<a class="anchor" href="#roadmap-theo-phase">#</a></h2>
+<h3 id="phase-1--on-premise-tuần-110">Phase 1 — On-Premise (Tuần 1–10)<a class="anchor" href="#phase-1--on-premise-tu%e1%ba%a7n-110">#</a></h3>
+<pre tabindex="0"><code>Tuần 1–2   │ Sprint 0  │ Setup: Keycloak · Traefik · CI/CD · Monorepo
+Tuần 3–4   │ Sprint 1  │ IAM · Tenant Management · Chatbot Core
+           │           │ ↳ Demo nội bộ cho khách on-premise cuối sprint
+Tuần 5–6   │ Sprint 2  │ Knowledge Management · Search · Chatbot Enhancement
+           │           │ ↳ First real value: Chatbot + Tài liệu dùng được
+Tuần 7–8   │ Sprint 3  │ Audit Trails · Admin system · Observability
+           │           │ ↳ Platform operator-ready
+Tuần 9–10  │ Sprint 4  │ Stabilization · UAT · Security audit
+           │           │ ↳ ★ On-Premise v1.0 LAUNCH</code></pre><h3 id="phase-2--saas-tuần-1118">Phase 2 — SaaS (Tuần 11–18)<a class="anchor" href="#phase-2--saas-tu%e1%ba%a7n-1118">#</a></h3>
+<pre tabindex="0"><code>Tuần 11–12 │ Sprint 5  │ [Monetization] Subscription · Payment (VNPay) · Notification
+           │           │ [Product]      Chatbot: RAG · Streaming response
+Tuần 13–14 │ Sprint 6  │ [Monetization] Billing &amp; Quota · Self-service signup · Rate limit per plan
+           │           │ [Product]      Knowledge Management: Tagging · Auto-index → Search
+Tuần 15–16 │ Sprint 7  │ [Monetization] Analytics &amp; Reporting · SaaS Admin dashboard
+           │           │ [Product]      Search: Relevance tuning · Per-tenant index
+Tuần 17–18 │ Sprint 8  │ Stabilization · Load test · VNPay hardening
+           │           │ ↳ ★ SaaS v1.0 LAUNCH</code></pre><hr>
+<h2 id="feature-map-theo-domain">Feature Map theo Domain<a class="anchor" href="#feature-map-theo-domain">#</a></h2>
+<h3 id="-cross-domain">⟂ Cross-domain<a class="anchor" href="#-cross-domain">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Domain</th>
+					<th>Phase 1</th>
+					<th>Phase 2</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>IAM</td>
+					<td>✅ Keycloak · User Service · RBAC</td>
+					<td>—</td>
+			</tr>
+			<tr>
+					<td>Tenant Management</td>
+					<td>✅ CRUD · Onboarding · Isolation</td>
+					<td>—</td>
+			</tr>
+			<tr>
+					<td>Audit Trails</td>
+					<td>✅ Collect · Query · Immutable store</td>
+					<td>—</td>
+			</tr>
+			<tr>
+					<td>Notification</td>
+					<td>—</td>
+					<td>✅ Email · Push · Webhook · Preferences</td>
+			</tr>
+			<tr>
+					<td>Billing &amp; Quota</td>
+					<td>—</td>
+					<td>✅ Billing · Quota · Invoice</td>
+			</tr>
+			<tr>
+					<td>Subscription &amp; Plan</td>
+					<td>—</td>
+					<td>✅ Free/Pro/Enterprise · Trial · Upgrade</td>
+			</tr>
+			<tr>
+					<td>Payment</td>
+					<td>—</td>
+					<td>✅ VNPay integration</td>
+			</tr>
+			<tr>
+					<td>Analytics &amp; Reporting</td>
+					<td>—</td>
+					<td>✅ Events · Reports · Export</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="-product-domain">🚀 Product Domain<a class="anchor" href="#-product-domain">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Domain</th>
+					<th>Phase 1</th>
+					<th>Phase 2</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Chatbot</td>
+					<td>✅ Core: hội thoại · session · LLM call</td>
+					<td>✅ RAG · Streaming · Quota-aware · Human handoff</td>
+			</tr>
+			<tr>
+					<td>Knowledge Management</td>
+					<td>✅ CRUD metadata · 3rd-party storage</td>
+					<td>✅ Tagging · Folder · Auto-index · Version history</td>
+			</tr>
+			<tr>
+					<td>Search</td>
+					<td>✅ Proxy layer · Basic query</td>
+					<td>✅ Relevance tuning · Per-tenant isolation</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="-operator">⚙️ Operator<a class="anchor" href="#-operator">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Domain</th>
+					<th>Phase 1</th>
+					<th>Phase 2</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Admin system</td>
+					<td>✅ Portal · User Mgmt · Config · Feature Flag</td>
+					<td>✅ SaaS dashboard: MRR · Churn · Tenant health</td>
+			</tr>
+			<tr>
+					<td>Observability</td>
+					<td>✅ Tracing · Metrics · Logging · Alerting</td>
+					<td>—</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="backlog-ngoài-scope-hiện-tại">Backlog (Ngoài scope hiện tại)<a class="anchor" href="#backlog-ngo%c3%a0i-scope-hi%e1%bb%87n-t%e1%ba%a1i">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Feature</th>
+					<th>Ưu tiên</th>
+					<th>Trigger để làm</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Human handoff (Live chat)</td>
+					<td>Trung bình</td>
+					<td>Phase 2 Sprint 8</td>
+			</tr>
+			<tr>
+					<td>Mobile app</td>
+					<td>Thấp</td>
+					<td>Sau khi web SaaS ổn định</td>
+			</tr>
+			<tr>
+					<td>Multi-language chatbot</td>
+					<td>Trung bình</td>
+					<td>Khi có nhu cầu từ khách</td>
+			</tr>
+			<tr>
+					<td>�</td>
+					<td></td>
+					<td></td>
+			</tr>
+	</tbody>
+</table>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/docs/planning/agile-charter/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>Agile Charter</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/docs/planning/release-plan/" class="flex align-center">
+        <span>Release Plan</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#vision">Vision</a></li>
+    <li><a href="#okrs">OKRs</a>
+      <ul>
+        <li><a href="#phase-1--on-premise-q2-2026">Phase 1 — On-Premise (Q2 2026)</a></li>
+        <li><a href="#phase-2--saas-q3-2026">Phase 2 — SaaS (Q3 2026)</a></li>
+      </ul>
+    </li>
+    <li><a href="#roadmap-theo-phase">Roadmap theo Phase</a>
+      <ul>
+        <li><a href="#phase-1--on-premise-tuần-110">Phase 1 — On-Premise (Tuần 1–10)</a></li>
+        <li><a href="#phase-2--saas-tuần-1118">Phase 2 — SaaS (Tuần 11–18)</a></li>
+      </ul>
+    </li>
+    <li><a href="#feature-map-theo-domain">Feature Map theo Domain</a>
+      <ul>
+        <li><a href="#-cross-domain">⟂ Cross-domain</a></li>
+        <li><a href="#-product-domain">🚀 Product Domain</a></li>
+        <li><a href="#-operator">⚙️ Operator</a></li>
+      </ul>
+    </li>
+    <li><a href="#backlog-ngoài-scope-hiện-tại">Backlog (Ngoài scope hiện tại)</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

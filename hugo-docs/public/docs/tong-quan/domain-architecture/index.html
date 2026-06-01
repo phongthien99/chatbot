@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="vi" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=44397&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Kiến trúc Phân tách Domain — SaaS Platform# Danh sách Domain# Domain Group Services bên trong IAM ⟂ Cross-domain Keycloak, User Service Payment ⟂ Cross-domain Payment, Gateway Billing &amp; Quota ⟂ Cross-domain Billing, Quota, Invoice Subscription &amp; Plan ⟂ Cross-domain Subscription Service Notification ⟂ Cross-domain Email, Push, Webhook Analytics &amp; Reporting ⟂ Cross-domain Analytics, Report, Export Tenant Management ⟂ Cross-domain Tenant, Onboarding, Isolation Audit Trails ⟂ Cross-domain Audit Service Chatbot 🚀 Product Domain Chatbot Service Knowledge Management 🚀 Product Domain Document Service (meta) Search 🚀 Product Domain Search Proxy Admin system ⚙️ Operator Admin Portal, User Mgmt, Config, Feature Flag Observability ⚙️ Operator Tracing, Metrics, Logging, Alerting Biểu đồ phân tách Domain# graph TB subgraph PRODUCT[&#34;🚀 Product Domain&#34;] CHATBOT[&#34;Chatbot\n(Chatbot Service)&#34;] DOCMGMT[&#34;Knowledge Management\n(meta → 3rd party storage)&#34;] SEARCH[&#34;Search\n(Proxy → 3rd party)&#34;] end subgraph CROSS[&#34;⟂ Cross-domain&#34;] IAM[&#34;IAM\n(Keycloak · User Service)&#34;] SUBSCRIPTION[&#34;Subscription &amp; Plan&#34;] BILLING[&#34;Billing &amp; Quota&#34;] PAYMENT[&#34;Payment&#34;] TENANT[&#34;Tenant Management&#34;] NOTIFY[&#34;Notification&#34;] ANALYTICS[&#34;Analytics &amp; Reporting&#34;] AUDIT[&#34;Audit Trails&#34;] BILLING --&gt; NOTIFY IAM --&gt; NOTIFY SUBSCRIPTION --&gt; NOTIFY end subgraph OPS[&#34;⚙️ Operator&#34;] ADMIN[&#34;Admin system&#34;] INFRA[&#34;Observability&#34;] end IAM --&gt; PRODUCT IAM --&gt; TENANT TENANT --&gt; PRODUCT SUBSCRIPTION --&gt; BILLING BILLING --&gt; PAYMENT PRODUCT --&gt; BILLING PRODUCT --&gt; NOTIFY PRODUCT --&gt; ANALYTICS PRODUCT --&gt; AUDIT BILLING --&gt; AUDIT IAM --&gt; AUDIT ADMIN --&gt; CROSS INFRA -.-&gt;|scrape| PRODUCT INFRA -.-&gt;|scrape| CROSS Chi tiết từng Domain# ⟂ Cross-domain# Các domain được nhiều domain khác phụ thuộc vào — không thuộc riêng về một feature nào.
+">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:44397/docs/tong-quan/domain-architecture/">
+	<meta property="og:site_name" content="AI SaaS Documentation">
+	<meta property="og:title" content="AI SaaS Documentation">
+	<meta property="og:description" content="Kiến trúc Phân tách Domain — SaaS Platform# Danh sách Domain# Domain Group Services bên trong IAM ⟂ Cross-domain Keycloak, User Service Payment ⟂ Cross-domain Payment, Gateway Billing &amp; Quota ⟂ Cross-domain Billing, Quota, Invoice Subscription &amp; Plan ⟂ Cross-domain Subscription Service Notification ⟂ Cross-domain Email, Push, Webhook Analytics &amp; Reporting ⟂ Cross-domain Analytics, Report, Export Tenant Management ⟂ Cross-domain Tenant, Onboarding, Isolation Audit Trails ⟂ Cross-domain Audit Service Chatbot 🚀 Product Domain Chatbot Service Knowledge Management 🚀 Product Domain Document Service (meta) Search 🚀 Product Domain Search Proxy Admin system ⚙️ Operator Admin Portal, User Mgmt, Config, Feature Flag Observability ⚙️ Operator Tracing, Metrics, Logging, Alerting Biểu đồ phân tách Domain# graph TB subgraph PRODUCT[&#34;🚀 Product Domain&#34;] CHATBOT[&#34;Chatbot\n(Chatbot Service)&#34;] DOCMGMT[&#34;Knowledge Management\n(meta → 3rd party storage)&#34;] SEARCH[&#34;Search\n(Proxy → 3rd party)&#34;] end subgraph CROSS[&#34;⟂ Cross-domain&#34;] IAM[&#34;IAM\n(Keycloak · User Service)&#34;] SUBSCRIPTION[&#34;Subscription &amp; Plan&#34;] BILLING[&#34;Billing &amp; Quota&#34;] PAYMENT[&#34;Payment&#34;] TENANT[&#34;Tenant Management&#34;] NOTIFY[&#34;Notification&#34;] ANALYTICS[&#34;Analytics &amp; Reporting&#34;] AUDIT[&#34;Audit Trails&#34;] BILLING --&gt; NOTIFY IAM --&gt; NOTIFY SUBSCRIPTION --&gt; NOTIFY end subgraph OPS[&#34;⚙️ Operator&#34;] ADMIN[&#34;Admin system&#34;] INFRA[&#34;Observability&#34;] end IAM --&gt; PRODUCT IAM --&gt; TENANT TENANT --&gt; PRODUCT SUBSCRIPTION --&gt; BILLING BILLING --&gt; PAYMENT PRODUCT --&gt; BILLING PRODUCT --&gt; NOTIFY PRODUCT --&gt; ANALYTICS PRODUCT --&gt; AUDIT BILLING --&gt; AUDIT IAM --&gt; AUDIT ADMIN --&gt; CROSS INFRA -.-&gt;|scrape| PRODUCT INFRA -.-&gt;|scrape| CROSS Chi tiết từng Domain# ⟂ Cross-domain# Các domain được nhiều domain khác phụ thuộc vào — không thuộc riêng về một feature nào.">
+	<meta property="og:locale" content="vi">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+
+
+	<meta itemprop="name" content="AI SaaS Documentation">
+	<meta itemprop="description" content="Kiến trúc Phân tách Domain — SaaS Platform# Danh sách Domain# Domain Group Services bên trong IAM ⟂ Cross-domain Keycloak, User Service Payment ⟂ Cross-domain Payment, Gateway Billing &amp; Quota ⟂ Cross-domain Billing, Quota, Invoice Subscription &amp; Plan ⟂ Cross-domain Subscription Service Notification ⟂ Cross-domain Email, Push, Webhook Analytics &amp; Reporting ⟂ Cross-domain Analytics, Report, Export Tenant Management ⟂ Cross-domain Tenant, Onboarding, Isolation Audit Trails ⟂ Cross-domain Audit Service Chatbot 🚀 Product Domain Chatbot Service Knowledge Management 🚀 Product Domain Document Service (meta) Search 🚀 Product Domain Search Proxy Admin system ⚙️ Operator Admin Portal, User Mgmt, Config, Feature Flag Observability ⚙️ Operator Tracing, Metrics, Logging, Alerting Biểu đồ phân tách Domain# graph TB subgraph PRODUCT[&#34;🚀 Product Domain&#34;] CHATBOT[&#34;Chatbot\n(Chatbot Service)&#34;] DOCMGMT[&#34;Knowledge Management\n(meta → 3rd party storage)&#34;] SEARCH[&#34;Search\n(Proxy → 3rd party)&#34;] end subgraph CROSS[&#34;⟂ Cross-domain&#34;] IAM[&#34;IAM\n(Keycloak · User Service)&#34;] SUBSCRIPTION[&#34;Subscription &amp; Plan&#34;] BILLING[&#34;Billing &amp; Quota&#34;] PAYMENT[&#34;Payment&#34;] TENANT[&#34;Tenant Management&#34;] NOTIFY[&#34;Notification&#34;] ANALYTICS[&#34;Analytics &amp; Reporting&#34;] AUDIT[&#34;Audit Trails&#34;] BILLING --&gt; NOTIFY IAM --&gt; NOTIFY SUBSCRIPTION --&gt; NOTIFY end subgraph OPS[&#34;⚙️ Operator&#34;] ADMIN[&#34;Admin system&#34;] INFRA[&#34;Observability&#34;] end IAM --&gt; PRODUCT IAM --&gt; TENANT TENANT --&gt; PRODUCT SUBSCRIPTION --&gt; BILLING BILLING --&gt; PAYMENT PRODUCT --&gt; BILLING PRODUCT --&gt; NOTIFY PRODUCT --&gt; ANALYTICS PRODUCT --&gt; AUDIT BILLING --&gt; AUDIT IAM --&gt; AUDIT ADMIN --&gt; CROSS INFRA -.-&gt;|scrape| PRODUCT INFRA -.-&gt;|scrape| CROSS Chi tiết từng Domain# ⟂ Cross-domain# Các domain được nhiều domain khác phụ thuộc vào — không thuộc riêng về một feature nào.">
+	<meta itemprop="wordCount" content="2548">
+
+<title>Domain Architecture • AI SaaS Documentation</title>
+<link rel="icon" href="/favicon.png" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:44397/docs/tong-quan/domain-architecture/">
+<link rel="stylesheet" href="/book.min.98c83e4c8e1c8661368bcb29bbaf4dcc9d31b8164f76aae322d82d86a9750c65.css" integrity="sha256-mMg&#43;TI4chmE2i8spu69NzJ0xuBZPdqrjItgthql1DGU=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.4bcbd0c95f8d491d9e4ae0e853a4b3894b5e8407d08b915a8bedd97cb3e42b1b.js" integrity="sha256-S8vQyV&#43;NSR2eSuDoU6SziUtehAfQi5Fai&#43;3ZfLPkKxs=" crossorigin="anonymous"></script>
+
+  
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<h2 class="book-brand">
+  <a class="flex align-center" href="/"><span>AI SaaS Documentation</span>
+  </a>
+</h2>
+
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Tổng quan</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/tong-quan/domain-architecture/" class="active">
+      Domain Architecture</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Thiết kế</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/admin/" class="">
+      Admin</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/audit-log/" class="">
+      Audit Log</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/chatbot/" class="">
+      Chatbot</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/identity-access/" class="">
+      Identity Access</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/knowledge-management/" class="">
+      Knowledge Management</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/notification/" class="">
+      Notification</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/observability/" class="">
+      Observability</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/search/" class="">
+      Search</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/tenant-management/" class="">
+      Tenant Management</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Kế hoạch</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/agile-charter/" class="">
+      Agile Charter</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1-overview/" class="">
+      Phase1 Overview</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1-risk/" class="">
+      Phase1 Risk</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1-sprint-plan/" class="">
+      Phase1 Sprint Plan</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/product-roadmap/" class="">
+      Product Roadmap</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/release-plan/" class="">
+      Release Plan</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/risk-register/" class="">
+      Risk Register</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/sprint-plan/" class="">
+      Sprint Plan</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>Domain Architecture</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#danh-sách-domain">Danh sách Domain</a></li>
+    <li><a href="#biểu-đồ-phân-tách-domain">Biểu đồ phân tách Domain</a></li>
+    <li><a href="#chi-tiết-từng-domain">Chi tiết từng Domain</a>
+      <ul>
+        <li><a href="#-cross-domain">⟂ Cross-domain</a></li>
+        <li><a href="#-product-domain">🚀 Product Domain</a></li>
+        <li><a href="#-operator">⚙️ Operator</a></li>
+      </ul>
+    </li>
+    <li><a href="#đánh-giá-mvp--minimum-marketable-feature">Đánh giá MVP &amp; Minimum Marketable Feature</a>
+      <ul>
+        <li><a href="#mvp--minimum-viable-product">MVP — Minimum Viable Product</a></li>
+        <li><a href="#mmf--minimum-marketable-feature">MMF — Minimum Marketable Feature</a></li>
+        <li><a href="#khoảng-cách-mvp--mmf">Khoảng cách MVP → MMF</a></li>
+      </ul>
+    </li>
+    <li><a href="#mốc-chiến-lược-phát-triển">Mốc chiến lược phát triển</a>
+      <ul>
+        <li><a href="#tổng-quan-2-phase">Tổng quan 2 phase</a></li>
+        <li><a href="#domain-theo-phase">Domain theo phase</a></li>
+        <li><a href="#timeline">Timeline</a></li>
+        <li><a href="#mục-tiêu-cải-thiện-sản-phẩm--phase-2">Mục tiêu cải thiện sản phẩm — Phase 2</a></li>
+        <li><a href="#launch-criteria">Launch criteria</a></li>
+      </ul>
+    </li>
+    <li><a href="#đánh-giá-thời-gian-thực-hiện">Đánh giá thời gian thực hiện</a>
+      <ul>
+        <li><a href="#phân-bổ-thời-gian-theo-domain">Phân bổ thời gian theo domain</a></li>
+      </ul>
+    </li>
+    <li><a href="#đánh-giá-khả-thi">Đánh giá khả thi</a>
+      <ul>
+        <li><a href="#khả-thi-về-kỹ-thuật">Khả thi về kỹ thuật</a></li>
+        <li><a href="#khả-thi-về-team">Khả thi về team</a></li>
+        <li><a href="#phụ-thuộc-bên-ngoài">Phụ thuộc bên ngoài</a></li>
+      </ul>
+    </li>
+    <li><a href="#đánh-giá-rủi-ro">Đánh giá rủi ro</a>
+      <ul>
+        <li><a href="#-rủi-ro-về-thời-gian">⏱️ Rủi ro về thời gian</a></li>
+        <li><a href="#-rủi-ro-về-chi-phí">💰 Rủi ro về chi phí</a></li>
+        <li><a href="#-rủi-ro-về-chất-lượng">🎯 Rủi ro về chất lượng</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="kiến-trúc-phân-tách-domain--saas-platform">Kiến trúc Phân tách Domain — SaaS Platform<a class="anchor" href="#ki%e1%ba%bfn-tr%c3%bac-ph%c3%a2n-t%c3%a1ch-domain--saas-platform">#</a></h1>
+<h2 id="danh-sách-domain">Danh sách Domain<a class="anchor" href="#danh-s%c3%a1ch-domain">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Domain</th>
+					<th>Group</th>
+					<th>Services bên trong</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>IAM</td>
+					<td>⟂ Cross-domain</td>
+					<td>Keycloak, User Service</td>
+			</tr>
+			<tr>
+					<td>Payment</td>
+					<td>⟂ Cross-domain</td>
+					<td>Payment, Gateway</td>
+			</tr>
+			<tr>
+					<td>Billing &amp; Quota</td>
+					<td>⟂ Cross-domain</td>
+					<td>Billing, Quota, Invoice</td>
+			</tr>
+			<tr>
+					<td>Subscription &amp; Plan</td>
+					<td>⟂ Cross-domain</td>
+					<td>Subscription Service</td>
+			</tr>
+			<tr>
+					<td>Notification</td>
+					<td>⟂ Cross-domain</td>
+					<td>Email, Push, Webhook</td>
+			</tr>
+			<tr>
+					<td>Analytics &amp; Reporting</td>
+					<td>⟂ Cross-domain</td>
+					<td>Analytics, Report, Export</td>
+			</tr>
+			<tr>
+					<td>Tenant Management</td>
+					<td>⟂ Cross-domain</td>
+					<td>Tenant, Onboarding, Isolation</td>
+			</tr>
+			<tr>
+					<td>Audit Trails</td>
+					<td>⟂ Cross-domain</td>
+					<td>Audit Service</td>
+			</tr>
+			<tr>
+					<td>Chatbot</td>
+					<td>🚀 Product Domain</td>
+					<td>Chatbot Service</td>
+			</tr>
+			<tr>
+					<td>Knowledge Management</td>
+					<td>🚀 Product Domain</td>
+					<td>Document Service (meta)</td>
+			</tr>
+			<tr>
+					<td>Search</td>
+					<td>🚀 Product Domain</td>
+					<td>Search Proxy</td>
+			</tr>
+			<tr>
+					<td>Admin system</td>
+					<td>⚙️ Operator</td>
+					<td>Admin Portal, User Mgmt, Config, Feature Flag</td>
+			</tr>
+			<tr>
+					<td>Observability</td>
+					<td>⚙️ Operator</td>
+					<td>Tracing, Metrics, Logging, Alerting</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="biểu-đồ-phân-tách-domain">Biểu đồ phân tách Domain<a class="anchor" href="#bi%e1%bb%83u-%c4%91%e1%bb%93-ph%c3%a2n-t%c3%a1ch-domain">#</a></h2>
+<pre class="mermaid">graph TB
+    subgraph PRODUCT[&#34;🚀 Product Domain&#34;]
+        CHATBOT[&#34;Chatbot\n(Chatbot Service)&#34;]
+        DOCMGMT[&#34;Knowledge Management\n(meta → 3rd party storage)&#34;]
+        SEARCH[&#34;Search\n(Proxy → 3rd party)&#34;]
+    end
+
+    subgraph CROSS[&#34;⟂ Cross-domain&#34;]
+        IAM[&#34;IAM\n(Keycloak · User Service)&#34;]
+        SUBSCRIPTION[&#34;Subscription &amp; Plan&#34;]
+        BILLING[&#34;Billing &amp; Quota&#34;]
+        PAYMENT[&#34;Payment&#34;]
+        TENANT[&#34;Tenant Management&#34;]
+        NOTIFY[&#34;Notification&#34;]
+        ANALYTICS[&#34;Analytics &amp; Reporting&#34;]
+        AUDIT[&#34;Audit Trails&#34;]
+
+        BILLING --&gt; NOTIFY
+        IAM --&gt; NOTIFY
+        SUBSCRIPTION --&gt; NOTIFY
+    end
+
+    subgraph OPS[&#34;⚙️ Operator&#34;]
+        ADMIN[&#34;Admin system&#34;]
+        INFRA[&#34;Observability&#34;]
+    end
+
+    IAM --&gt; PRODUCT
+    IAM --&gt; TENANT
+    TENANT --&gt; PRODUCT
+    SUBSCRIPTION --&gt; BILLING
+    BILLING --&gt; PAYMENT
+    PRODUCT --&gt; BILLING
+
+    PRODUCT --&gt; NOTIFY
+    PRODUCT --&gt; ANALYTICS
+    PRODUCT --&gt; AUDIT
+    BILLING --&gt; AUDIT
+    IAM --&gt; AUDIT
+
+    ADMIN --&gt; CROSS
+    INFRA -.-&gt;|scrape| PRODUCT
+    INFRA -.-&gt;|scrape| CROSS</pre><script src="/mermaid.min.js"></script><script>mermaid.initialize({"flowchart":{"useMaxWidth":true},"theme":"default"})</script><hr>
+<h2 id="chi-tiết-từng-domain">Chi tiết từng Domain<a class="anchor" href="#chi-ti%e1%ba%bft-t%e1%bb%abng-domain">#</a></h2>
+<hr>
+<h3 id="-cross-domain">⟂ Cross-domain<a class="anchor" href="#-cross-domain">#</a></h3>
+<blockquote class='book-hint '>
+<p>Các domain được nhiều domain khác phụ thuộc vào — không thuộc riêng về một feature nào.</p>
+</blockquote><h4 id="iam">IAM<a class="anchor" href="#iam">#</a></h4>
+<blockquote class='book-hint '>
+<p>Mọi request đều phải qua xác thực và phân quyền trước khi đến domain nghiệp vụ.
+<strong>Tech stack:</strong> Keycloak · Golang · MongoDB</p>
+</blockquote><table>
+	<thead>
+			<tr>
+					<th>Component</th>
+					<th>Trách nhiệm</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Keycloak</td>
+					<td>Đăng nhập/đăng xuất, phát hành và xác thực JWT, quản lý session, RBAC theo role, đăng nhập qua Google/GitHub, quản lý realm và client</td>
+			</tr>
+			<tr>
+					<td>User Service</td>
+					<td>Lưu profile mở rộng (avatar, bio, timezone), tùy chọn cá nhân (theme, ngôn ngữ, thông báo), metadata theo tenant, API tra cứu user cho các service khác, đồng bộ trạng thái từ Keycloak</td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="payment">Payment<a class="anchor" href="#payment">#</a></h4>
+<blockquote class='book-hint '>
+<p>Cần PCI-DSS compliance</p>
+</blockquote><table>
+	<thead>
+			<tr>
+					<th>Service</th>
+					<th>Trách nhiệm</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Payment Service</td>
+					<td>Xử lý giao dịch thanh toán</td>
+			</tr>
+			<tr>
+					<td>Gateway Service</td>
+					<td>Tích hợp Stripe/VNPay/MoMo</td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="billing--quota">Billing &amp; Quota<a class="anchor" href="#billing--quota">#</a></h4>
+<blockquote class='book-hint '>
+<p>Mọi tính năng đều bị kiểm tra quota trước khi thực thi</p>
+</blockquote><table>
+	<thead>
+			<tr>
+					<th>Service</th>
+					<th>Trách nhiệm</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Billing Service</td>
+					<td>Tính phí theo chu kỳ</td>
+			</tr>
+			<tr>
+					<td>Quota Service</td>
+					<td>Theo dõi và giới hạn lượng dùng</td>
+			</tr>
+			<tr>
+					<td>Invoice Service</td>
+					<td>Xuất hóa đơn, lịch sử thanh toán</td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="subscription--plan">Subscription &amp; Plan<a class="anchor" href="#subscription--plan">#</a></h4>
+<blockquote class='book-hint '>
+<p>Lifecycle: trial → active → cancel</p>
+</blockquote><table>
+	<thead>
+			<tr>
+					<th>Service</th>
+					<th>Trách nhiệm</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Subscription Service</td>
+					<td>Định nghĩa gói (Free/Pro/Enterprise), trial lifecycle, nâng/hạ plan, proration</td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="notification">Notification<a class="anchor" href="#notification">#</a></h4>
+<blockquote class='book-hint '>
+<p>Mọi domain đều gửi thông báo ra ngoài khi có sự kiện nghiệp vụ quan trọng</p>
+</blockquote><table>
+	<thead>
+			<tr>
+					<th>Service</th>
+					<th>Trách nhiệm</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Email Service</td>
+					<td>Gửi email transactional (verify, reset, invoice…)</td>
+			</tr>
+			<tr>
+					<td>Push Service</td>
+					<td>In-app notification</td>
+			</tr>
+			<tr>
+					<td>Webhook Service</td>
+					<td>Gọi callback URL khi có sự kiện, retry khi fail</td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="analytics--reporting">Analytics &amp; Reporting<a class="anchor" href="#analytics--reporting">#</a></h4>
+<blockquote class='book-hint '>
+<p>Mọi product feature đều emit event vào Analytics để đo lường và báo cáo</p>
+</blockquote><table>
+	<thead>
+			<tr>
+					<th>Service</th>
+					<th>Trách nhiệm</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Analytics Service</td>
+					<td>Thu thập và xử lý event analytics</td>
+			</tr>
+			<tr>
+					<td>Report Service</td>
+					<td>Tổng hợp báo cáo định kỳ</td>
+			</tr>
+			<tr>
+					<td>Export Service</td>
+					<td>Xuất dữ liệu CSV/PDF/Excel</td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="tenant-management">Tenant Management<a class="anchor" href="#tenant-management">#</a></h4>
+<blockquote class='book-hint '>
+<p>Người dùng thuộc tenant — mọi domain đều cần biết context tenant</p>
+</blockquote><table>
+	<thead>
+			<tr>
+					<th>Service</th>
+					<th>Trách nhiệm</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Tenant Service</td>
+					<td>CRUD tenant, metadata tổ chức</td>
+			</tr>
+			<tr>
+					<td>Onboarding Service</td>
+					<td>Luồng setup ban đầu cho tenant mới</td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="audit-trails">Audit Trails<a class="anchor" href="#audit-trails">#</a></h4>
+<blockquote class='book-hint '>
+<p>Người dùng có thể xem lịch sử hành động của chính mình — mọi domain đều ghi audit</p>
+</blockquote><table>
+	<thead>
+			<tr>
+					<th>Service</th>
+					<th>Trách nhiệm</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Audit Service</td>
+					<td>Thu thập user action event từ các domain</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h3 id="-product-domain">🚀 Product Domain<a class="anchor" href="#-product-domain">#</a></h3>
+<h4 id="chatbot">Chatbot<a class="anchor" href="#chatbot">#</a></h4>
+<blockquote class='book-hint '>
+<p>Không tự build NLP — tích hợp LLM provider bên thứ 3 (OpenAI, Anthropic, Gemini…)</p>
+</blockquote><table>
+	<thead>
+			<tr>
+					<th>Service</th>
+					<th>Trách nhiệm</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Chatbot Service</td>
+					<td>Điều phối hội thoại, gọi LLM provider, xử lý response, lưu lịch sử hội thoại và context theo session</td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="knowledge-management">Knowledge Management<a class="anchor" href="#knowledge-management">#</a></h4>
+<blockquote class='book-hint '>
+<p>Meta service — quản lý metadata tài liệu, không tự lưu file. Tích hợp 3rd-party storage (S3, Google Drive, Dropbox…) để lưu trữ thực tế.</p>
+</blockquote><table>
+	<thead>
+			<tr>
+					<th>Service</th>
+					<th>Trách nhiệm</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Document Service</td>
+					<td>CRUD metadata tài liệu (tên, loại, owner, tags, link), điều phối upload/download qua 3rd-party storage</td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="search">Search<a class="anchor" href="#search">#</a></h4>
+<blockquote class='book-hint '>
+<p>Proxy layer thuần túy — không tự build engine, tích hợp với nền tảng tìm kiếm bên thứ 3 (Elasticsearch, Algolia, Meilisearch…)</p>
+</blockquote><table>
+	<thead>
+			<tr>
+					<th>Service</th>
+					<th>Trách nhiệm</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Search Proxy</td>
+					<td>Nhận query từ các domain, forward đến 3rd-party search platform, chuẩn hóa response trả về</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h3 id="-operator">⚙️ Operator<a class="anchor" href="#-operator">#</a></h3>
+<h4 id="admin-system">Admin system<a class="anchor" href="#admin-system">#</a></h4>
+<blockquote class='book-hint '>
+<p>Màn hình quản trị dành cho internal operator/super-admin — vận hành toàn bộ platform</p>
+</blockquote><table>
+	<thead>
+			<tr>
+					<th>Service</th>
+					<th>Trách nhiệm</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Admin Portal Service</td>
+					<td>Dashboard tổng quan: số tenant, revenue, usage, health</td>
+			</tr>
+			<tr>
+					<td>User Management Service</td>
+					<td>Xem/khóa/reset user bất kỳ tenant, impersonation</td>
+			</tr>
+			<tr>
+					<td>Config Service</td>
+					<td>Cấu hình hệ thống toàn cục (rate limit, plan limits)</td>
+			</tr>
+			<tr>
+					<td>Feature Flag Service</td>
+					<td>Bật/tắt tính năng theo tenant/user/percentage rollout</td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="observability">Observability<a class="anchor" href="#observability">#</a></h4>
+<blockquote class='book-hint '>
+<p>Scrape metrics/traces/logs từ tất cả service, phục vụ engineering &amp; ops</p>
+</blockquote><table>
+	<thead>
+			<tr>
+					<th>Service</th>
+					<th>Trách nhiệm</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Tracing Service</td>
+					<td>Distributed tracing end-to-end (OpenTelemetry/Jaeger)</td>
+			</tr>
+			<tr>
+					<td>Metrics Service</td>
+					<td>Thu thập metrics hệ thống (Prometheus/VictoriaMetrics)</td>
+			</tr>
+			<tr>
+					<td>Logging Service</td>
+					<td>Thu thập và tổng hợp log tập trung (Loki/ELK)</td>
+			</tr>
+			<tr>
+					<td>Alerting Service</td>
+					<td>Cảnh báo ngưỡng, on-call routing (Alertmanager/PagerDuty)</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="đánh-giá-mvp--minimum-marketable-feature">Đánh giá MVP &amp; Minimum Marketable Feature<a class="anchor" href="#%c4%91%c3%a1nh-gi%c3%a1-mvp--minimum-marketable-feature">#</a></h2>
+<h3 id="mvp--minimum-viable-product">MVP — Minimum Viable Product<a class="anchor" href="#mvp--minimum-viable-product">#</a></h3>
+<blockquote class='book-hint '>
+<p>Mục tiêu: đủ để khách hàng on-premise dùng được và validate product có giải quyết đúng vấn đề không.</p>
+</blockquote><table>
+	<thead>
+			<tr>
+					<th>Domain</th>
+					<th>Vai trò trong MVP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>IAM</td>
+					<td>Bắt buộc — không có auth không dùng được</td>
+			</tr>
+			<tr>
+					<td>Tenant Management</td>
+					<td>Bắt buộc — mỗi khách là 1 tenant riêng</td>
+			</tr>
+			<tr>
+					<td>Chatbot</td>
+					<td><strong>Core value</strong> — lý do khách mua sản phẩm</td>
+			</tr>
+			<tr>
+					<td>Knowledge Management</td>
+					<td>Bắt buộc — chatbot cần tài liệu để trả lời</td>
+			</tr>
+			<tr>
+					<td>Search</td>
+					<td>Bắt buộc — user cần tìm được tài liệu</td>
+			</tr>
+			<tr>
+					<td>Admin system</td>
+					<td>Bắt buộc — operator cần vận hành</td>
+			</tr>
+			<tr>
+					<td>Audit Trails</td>
+					<td>Bắt buộc — khách enterprise yêu cầu traceability</td>
+			</tr>
+			<tr>
+					<td>Observability</td>
+					<td>Bắt buộc — team cần monitor production</td>
+			</tr>
+	</tbody>
+</table>
+<blockquote class='book-hint '>
+<p><strong>MVP = Phase 1 · On-Premise v1.0</strong>
+Đã có khách hàng thực tế → MVP đang được validate trong thực tế.</p>
+</blockquote><hr>
+<h3 id="mmf--minimum-marketable-feature">MMF — Minimum Marketable Feature<a class="anchor" href="#mmf--minimum-marketable-feature">#</a></h3>
+<blockquote class='book-hint '>
+<p>Tập hợp tính năng tối thiểu có thể <strong>đóng gói, marketing và bán</strong> cho từng segment.</p>
+</blockquote><h4 id="mmf-1--on-premise-enterprise">MMF 1 — On-Premise Enterprise<a class="anchor" href="#mmf-1--on-premise-enterprise">#</a></h4>
+<blockquote class='book-hint '>
+<p>Bán cho doanh nghiệp cần kiểm soát data, deploy nội bộ</p>
+</blockquote><table>
+	<thead>
+			<tr>
+					<th>Feature</th>
+					<th>Domain</th>
+					<th>Mô tả</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Chatbot tích hợp LLM</td>
+					<td>Chatbot</td>
+					<td>Hỏi đáp tự động, tích hợp tài liệu nội bộ</td>
+			</tr>
+			<tr>
+					<td>Quản lý tài liệu</td>
+					<td>Knowledge Management</td>
+					<td>Upload, tìm kiếm, phân quyền theo tenant</td>
+			</tr>
+			<tr>
+					<td>Multi-tenant isolation</td>
+					<td>Tenant Management</td>
+					<td>Nhiều phòng ban / đơn vị trên cùng hệ thống</td>
+			</tr>
+			<tr>
+					<td>Phân quyền RBAC</td>
+					<td>IAM</td>
+					<td>Kiểm soát ai được làm gì</td>
+			</tr>
+			<tr>
+					<td>Audit trail</td>
+					<td>Audit Trails</td>
+					<td>Lịch sử thao tác cho compliance</td>
+			</tr>
+			<tr>
+					<td>Admin portal</td>
+					<td>Admin system</td>
+					<td>Vận hành, cấu hình, feature flag</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>Cách bán:</strong> License key · Invoice thủ công · Deploy tại chỗ</p>
+<hr>
+<h4 id="mmf-2--saas-self-service">MMF 2 — SaaS Self-service<a class="anchor" href="#mmf-2--saas-self-service">#</a></h4>
+<blockquote class='book-hint '>
+<p>Bán cho SMB/startup muốn dùng ngay, không cần IT setup</p>
+</blockquote><table>
+	<thead>
+			<tr>
+					<th>Feature</th>
+					<th>Domain</th>
+					<th>Mô tả</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Tự đăng ký + trial 14 ngày</td>
+					<td>Subscription &amp; Plan</td>
+					<td>Signup → dùng ngay, không cần sales</td>
+			</tr>
+			<tr>
+					<td>Gói Free / Pro / Enterprise</td>
+					<td>Subscription &amp; Plan</td>
+					<td>Tự nâng cấp khi cần</td>
+			</tr>
+			<tr>
+					<td>Thanh toán tự động</td>
+					<td>Payment + Billing</td>
+					<td>Stripe / VNPay / MoMo</td>
+			</tr>
+			<tr>
+					<td>Quota theo plan</td>
+					<td>Billing &amp; Quota</td>
+					<td>Free bị giới hạn, Pro không</td>
+			</tr>
+			<tr>
+					<td>Chatbot RAG</td>
+					<td>Chatbot</td>
+					<td>Trả lời dựa trên tài liệu của tenant</td>
+			</tr>
+			<tr>
+					<td>Streaming response</td>
+					<td>Chatbot</td>
+					<td>UX mượt mà, token-by-token</td>
+			</tr>
+			<tr>
+					<td>Thông báo tự động</td>
+					<td>Notification</td>
+					<td>Invoice, trial sắp hết, quota cảnh báo</td>
+			</tr>
+			<tr>
+					<td>Analytics usage</td>
+					<td>Analytics &amp; Reporting</td>
+					<td>Tenant tự xem usage của mình</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>Cách bán:</strong> Self-service · Credit card · Monthly/Annual subscription</p>
+<hr>
+<h3 id="khoảng-cách-mvp--mmf">Khoảng cách MVP → MMF<a class="anchor" href="#kho%e1%ba%a3ng-c%c3%a1ch-mvp--mmf">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Gap</th>
+					<th>Cần làm</th>
+					<th>Phase</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Chatbot chưa có RAG</td>
+					<td>Tích hợp Search vào Chatbot pipeline</td>
+					<td>Phase 2 Sprint 5</td>
+			</tr>
+			<tr>
+					<td>Không có self-service signup</td>
+					<td>Subscription &amp; Plan + onboarding flow</td>
+					<td>Phase 2 Sprint 6</td>
+			</tr>
+			<tr>
+					<td>Không có payment</td>
+					<td>Payment + Billing &amp; Quota</td>
+					<td>Phase 2 Sprint 5–6</td>
+			</tr>
+			<tr>
+					<td>Không có analytics cho tenant</td>
+					<td>Analytics &amp; Reporting</td>
+					<td>Phase 2 Sprint 7</td>
+			</tr>
+			<tr>
+					<td>Notification chưa có</td>
+					<td>Email/Push/Webhook service</td>
+					<td>Phase 2 Sprint 5</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="mốc-chiến-lược-phát-triển">Mốc chiến lược phát triển<a class="anchor" href="#m%e1%bb%91c-chi%e1%ba%bfn-l%c6%b0%e1%bb%a3c-ph%c3%a1t-tri%e1%bb%83n">#</a></h2>
+<blockquote class='book-hint '>
+<p>Chiến lược: <strong>On-Premise trước → SaaS sau</strong>
+On-premise không cần Subscription/Payment — chạy ổn định trước, bổ sung monetization sau.</p>
+</blockquote><hr>
+<h3 id="tổng-quan-2-phase">Tổng quan 2 phase<a class="anchor" href="#t%e1%bb%95ng-quan-2-phase">#</a></h3>
+<pre tabindex="0"><code>PHASE 1 — ON-PREMISE (10 tuần · Sprint 0–4)
+  → Mục tiêu: platform chạy được, operator vận hành được
+  → Launch: On-Premise v1.0
+
+PHASE 2 — SAAS (8 tuần · Sprint 5–8)
+  → Mục tiêu 1 (monetization): self-service, subscription, payment, analytics
+  → Mục tiêu 2 (product):      cải thiện chất lượng sản phẩm song song
+  → Launch: SaaS v1.0</code></pre><hr>
+<h3 id="domain-theo-phase">Domain theo phase<a class="anchor" href="#domain-theo-phase">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Domain</th>
+					<th>Group</th>
+					<th>Phase</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>IAM</td>
+					<td>⟂ Cross-domain</td>
+					<td>🔵 Phase 1</td>
+			</tr>
+			<tr>
+					<td>Tenant Management</td>
+					<td>⟂ Cross-domain</td>
+					<td>🔵 Phase 1</td>
+			</tr>
+			<tr>
+					<td>Audit Trails</td>
+					<td>⟂ Cross-domain</td>
+					<td>🔵 Phase 1</td>
+			</tr>
+			<tr>
+					<td>Chatbot</td>
+					<td>🚀 Product</td>
+					<td>🔵 Phase 1</td>
+			</tr>
+			<tr>
+					<td>Knowledge Management</td>
+					<td>🚀 Product</td>
+					<td>🔵 Phase 1</td>
+			</tr>
+			<tr>
+					<td>Search</td>
+					<td>🚀 Product</td>
+					<td>🔵 Phase 1</td>
+			</tr>
+			<tr>
+					<td>Admin system</td>
+					<td>⚙️ Operator</td>
+					<td>🔵 Phase 1</td>
+			</tr>
+			<tr>
+					<td>Observability</td>
+					<td>⚙️ Operator</td>
+					<td>🔵 Phase 1</td>
+			</tr>
+			<tr>
+					<td>Subscription &amp; Plan</td>
+					<td>⟂ Cross-domain</td>
+					<td>🟣 Phase 2</td>
+			</tr>
+			<tr>
+					<td>Payment</td>
+					<td>⟂ Cross-domain</td>
+					<td>🟣 Phase 2</td>
+			</tr>
+			<tr>
+					<td>Billing &amp; Quota</td>
+					<td>⟂ Cross-domain</td>
+					<td>🟣 Phase 2</td>
+			</tr>
+			<tr>
+					<td>Notification</td>
+					<td>⟂ Cross-domain</td>
+					<td>🟣 Phase 2</td>
+			</tr>
+			<tr>
+					<td>Analytics &amp; Reporting</td>
+					<td>⟂ Cross-domain</td>
+					<td>🟣 Phase 2</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h3 id="timeline">Timeline<a class="anchor" href="#timeline">#</a></h3>
+<pre tabindex="0"><code>PHASE 1 — ON-PREMISE ─────────────────────────────────────
+Tuần 1–2   Sprint 0   Setup: Keycloak · Traefik · CI/CD
+Tuần 3–4   Sprint 1   IAM · Tenant Management · Chatbot Core
+Tuần 5–6   Sprint 2   Knowledge Management · Search · Chatbot Enhancement
+Tuần 7–8   Sprint 3   Audit Trails · Admin system · Observability
+Tuần 9–10  Sprint 4   Stabilization → ★ On-Premise v1.0
+
+PHASE 2 — SAAS ────────────────────────────────────────────
+              [Monetization track]           [Product improve track]
+Tuần 11–12  Subscription · Payment ──────── Chatbot: RAG, streaming response
+Tuần 13–14  Billing &amp; Quota · Self-service ─ Knowledge Management: tagging, versioning
+Tuần 15–16  Analytics · SaaS Admin ─────── Search: relevance tuning, per-tenant index
+Tuần 17–18  Stabilization ──────────────── → ★ SaaS v1.0</code></pre><hr>
+<h3 id="mục-tiêu-cải-thiện-sản-phẩm--phase-2">Mục tiêu cải thiện sản phẩm — Phase 2<a class="anchor" href="#m%e1%bb%a5c-ti%c3%aau-c%e1%ba%a3i-thi%e1%bb%87n-s%e1%ba%a3n-ph%e1%ba%a9m--phase-2">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Sprint</th>
+					<th>Domain</th>
+					<th>Cải thiện</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Sprint 5</td>
+					<td><strong>Chatbot</strong></td>
+					<td>RAG — query Knowledge Management/Search trước khi gọi LLM để trả lời dựa trên tài liệu của tenant</td>
+			</tr>
+			<tr>
+					<td>Sprint 5</td>
+					<td><strong>Chatbot</strong></td>
+					<td>Streaming response — trả lời token-by-token thay vì chờ toàn bộ</td>
+			</tr>
+			<tr>
+					<td>Sprint 5</td>
+					<td><strong>Notification</strong></td>
+					<td>Notification preferences — user tự chọn kênh nhận (email / push / webhook)</td>
+			</tr>
+			<tr>
+					<td>Sprint 6</td>
+					<td><strong>Knowledge Management</strong></td>
+					<td>Tagging &amp; folder — tổ chức tài liệu theo nhãn và thư mục</td>
+			</tr>
+			<tr>
+					<td>Sprint 6</td>
+					<td><strong>Knowledge Management</strong></td>
+					<td>Auto-index sang Search khi document được tạo/cập nhật</td>
+			</tr>
+			<tr>
+					<td>Sprint 6</td>
+					<td><strong>Chatbot</strong></td>
+					<td>Quota-aware — hiển thị usage còn lại, cảnh báo khi gần hết</td>
+			</tr>
+			<tr>
+					<td>Sprint 7</td>
+					<td><strong>Search</strong></td>
+					<td>Relevance tuning — cải thiện thuật toán ranking theo tenant</td>
+			</tr>
+			<tr>
+					<td>Sprint 7</td>
+					<td><strong>Search</strong></td>
+					<td>Per-tenant index isolation — mỗi tenant có index riêng, không lẫn dữ liệu</td>
+			</tr>
+			<tr>
+					<td>Sprint 7</td>
+					<td><strong>Knowledge Management</strong></td>
+					<td>Version history UI — xem và khôi phục phiên bản cũ</td>
+			</tr>
+			<tr>
+					<td>Sprint 8</td>
+					<td><strong>Chatbot</strong></td>
+					<td>Human handoff — escalate sang agent người thật khi bot không xử lý được</td>
+			</tr>
+			<tr>
+					<td>Sprint 8</td>
+					<td><strong>All Product</strong></td>
+					<td>Performance tuning — p95 &lt; 500ms cho toàn bộ product endpoints</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h3 id="launch-criteria">Launch criteria<a class="anchor" href="#launch-criteria">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Milestone</th>
+					<th>Criteria</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>On-Premise v1.0</strong></td>
+					<td>0 critical bug · UAT 10/10 passed · OWASP Top 10 OK</td>
+			</tr>
+			<tr>
+					<td><strong>SaaS v1.0</strong></td>
+					<td>Self-signup → trial tự động · Quota enforcement · Load test 500 concurrent tenants</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="đánh-giá-thời-gian-thực-hiện">Đánh giá thời gian thực hiện<a class="anchor" href="#%c4%91%c3%a1nh-gi%c3%a1-th%e1%bb%9di-gian-th%e1%bb%b1c-hi%e1%bb%87n">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Phase</th>
+					<th>Thời gian</th>
+					<th>Sprint</th>
+					<th>Đầu ra</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Phase 1 — On-Premise</td>
+					<td>10 tuần</td>
+					<td>Sprint 0–4</td>
+					<td>On-Premise v1.0</td>
+			</tr>
+			<tr>
+					<td>Phase 2 — SaaS</td>
+					<td>8 tuần</td>
+					<td>Sprint 5–8</td>
+					<td>SaaS v1.0</td>
+			</tr>
+			<tr>
+					<td><strong>Tổng</strong></td>
+					<td><strong>18 tuần (~4.5 tháng)</strong></td>
+					<td></td>
+					<td></td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="phân-bổ-thời-gian-theo-domain">Phân bổ thời gian theo domain<a class="anchor" href="#ph%c3%a2n-b%e1%bb%95-th%e1%bb%9di-gian-theo-domain">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Domain</th>
+					<th>Ước tính</th>
+					<th>Sprint</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>IAM + User Service</td>
+					<td>2 tuần</td>
+					<td>Sprint 1</td>
+			</tr>
+			<tr>
+					<td>Tenant Management</td>
+					<td>2 tuần</td>
+					<td>Sprint 1</td>
+			</tr>
+			<tr>
+					<td>Chatbot Core</td>
+					<td>2 tuần</td>
+					<td>Sprint 1</td>
+			</tr>
+			<tr>
+					<td>Knowledge Management</td>
+					<td>2 tuần</td>
+					<td>Sprint 2</td>
+			</tr>
+			<tr>
+					<td>Search (proxy)</td>
+					<td>2 tuần</td>
+					<td>Sprint 2</td>
+			</tr>
+			<tr>
+					<td>Audit Trails</td>
+					<td>2 tuần</td>
+					<td>Sprint 3</td>
+			</tr>
+			<tr>
+					<td>Admin system</td>
+					<td>2 tuần</td>
+					<td>Sprint 3</td>
+			</tr>
+			<tr>
+					<td>Observability</td>
+					<td>2 tuần</td>
+					<td>Sprint 3</td>
+			</tr>
+			<tr>
+					<td>Subscription &amp; Plan</td>
+					<td>2 tuần</td>
+					<td>Sprint 5</td>
+			</tr>
+			<tr>
+					<td>Payment</td>
+					<td>2 tuần</td>
+					<td>Sprint 5</td>
+			</tr>
+			<tr>
+					<td>Notification</td>
+					<td>2 tuần</td>
+					<td>Sprint 5</td>
+			</tr>
+			<tr>
+					<td>Billing &amp; Quota</td>
+					<td>2 tuần</td>
+					<td>Sprint 6</td>
+			</tr>
+			<tr>
+					<td>Analytics &amp; Reporting</td>
+					<td>2 tuần</td>
+					<td>Sprint 7</td>
+			</tr>
+	</tbody>
+</table>
+<blockquote class='book-hint '>
+<p>Các domain chạy <strong>song song</strong> theo track BE1/BE2/BE3 — thời gian thực tế ngắn hơn tổng cộng.</p>
+</blockquote><hr>
+<h2 id="đánh-giá-khả-thi">Đánh giá khả thi<a class="anchor" href="#%c4%91%c3%a1nh-gi%c3%a1-kh%e1%ba%a3-thi">#</a></h2>
+<h3 id="khả-thi-về-kỹ-thuật">Khả thi về kỹ thuật<a class="anchor" href="#kh%e1%ba%a3-thi-v%e1%bb%81-k%e1%bb%b9-thu%e1%ba%adt">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Yếu tố</th>
+					<th>Đánh giá</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Dùng Keycloak thay vì tự build auth</td>
+					<td>✅ Giảm đáng kể complexity — đã battle-tested</td>
+			</tr>
+			<tr>
+					<td>Chatbot tích hợp LLM provider</td>
+					<td>✅ API đơn giản, không cần ML expertise</td>
+			</tr>
+			<tr>
+					<td>Search là proxy layer</td>
+					<td>✅ Không cần xây dựng search engine — giảm 60% công việc</td>
+			</tr>
+			<tr>
+					<td>Knowledge Management là meta service</td>
+					<td>✅ Delegate storage cho 3rd party — giảm infrastructure burden</td>
+			</tr>
+			<tr>
+					<td>Multi-tenant isolation từ Phase 1</td>
+					<td>✅ Đúng hướng — refactor sau rất tốn kém</td>
+			</tr>
+			<tr>
+					<td>3 track BE song song</td>
+					<td>⚠️ Rủi ro dependency block — cần mock/stub rõ ràng</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="khả-thi-về-team">Khả thi về team<a class="anchor" href="#kh%e1%ba%a3-thi-v%e1%bb%81-team">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Chỉ số</th>
+					<th>Giá trị</th>
+					<th>Nhận xét</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Team size</td>
+					<td>3 BE · 3 FE · 2 QA · 2 BA</td>
+					<td>Đủ cho scope Phase 1</td>
+			</tr>
+			<tr>
+					<td>Velocity mục tiêu</td>
+					<td>~18–24 SP/BE/sprint</td>
+					<td>Hợp lý với senior developer</td>
+			</tr>
+			<tr>
+					<td>Parallel track</td>
+					<td>3 track/sprint</td>
+					<td>Cần sync daily để tránh block</td>
+			</tr>
+			<tr>
+					<td>Phase 2 scope</td>
+					<td>Monetization + Product improve</td>
+					<td>Nặng hơn Phase 1 — cần đánh giá lại velocity sau Sprint 4</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="phụ-thuộc-bên-ngoài">Phụ thuộc bên ngoài<a class="anchor" href="#ph%e1%bb%a5-thu%e1%bb%99c-b%c3%aan-ngo%c3%a0i">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Dependency</th>
+					<th>Mức độ</th>
+					<th>Giảm thiểu</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>LLM provider (OpenAI, Anthropic…)</td>
+					<td>Cao</td>
+					<td>Thiết kế provider-agnostic, dễ switch</td>
+			</tr>
+			<tr>
+					<td>3rd party storage (S3, Google Drive…)</td>
+					<td>Trung bình</td>
+					<td>Abstract qua Document Service</td>
+			</tr>
+			<tr>
+					<td>Search platform (Elasticsearch, Algolia…)</td>
+					<td>Trung bình</td>
+					<td>Abstract qua Search Proxy</td>
+			</tr>
+			<tr>
+					<td>Payment gateway (VNPay)</td>
+					<td>Thấp</td>
+					<td>Đã có kinh nghiệm từ dự án trước — ưu tiên VNPay</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="đánh-giá-rủi-ro">Đánh giá rủi ro<a class="anchor" href="#%c4%91%c3%a1nh-gi%c3%a1-r%e1%bb%a7i-ro">#</a></h2>
+<h3 id="-rủi-ro-về-thời-gian">⏱️ Rủi ro về thời gian<a class="anchor" href="#-r%e1%bb%a7i-ro-v%e1%bb%81-th%e1%bb%9di-gian">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Rủi ro</th>
+					<th>Xác suất</th>
+					<th>Impact</th>
+					<th>Giảm thiểu</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Dependency block giữa 3 track BE song song</td>
+					<td>Cao</td>
+					<td>Cao</td>
+					<td>Mock/stub contract từ đầu sprint, chỉ integrate cuối sprint</td>
+			</tr>
+			<tr>
+					<td>Phase 2 scope creep — thêm feature giữa chừng</td>
+					<td>Cao</td>
+					<td>Cao</td>
+					<td>Freeze scope Phase 2 trước Sprint 5, change request phải qua BA review</td>
+			</tr>
+			<tr>
+					<td>Khách on-premise yêu cầu feature riêng ngoài roadmap</td>
+					<td>Trung bình</td>
+					<td>Trung bình</td>
+					<td>Feature Flag thay vì code riêng, đưa vào backlog ưu tiên sau</td>
+			</tr>
+			<tr>
+					<td>Chatbot RAG phức tạp hơn dự kiến</td>
+					<td>Trung bình</td>
+					<td>Trung bình</td>
+					<td>Time-box 1 sprint, nếu không xong thì ship phiên bản đơn giản trước</td>
+			</tr>
+			<tr>
+					<td>Tích hợp Payment gateway bị delay</td>
+					<td>Thấp</td>
+					<td>Thấp</td>
+					<td>Đã có kinh nghiệm VNPay từ dự án trước — rủi ro thấp, ưu tiên VNPay trước</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="-rủi-ro-về-chi-phí">💰 Rủi ro về chi phí<a class="anchor" href="#-r%e1%bb%a7i-ro-v%e1%bb%81-chi-ph%c3%ad">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Rủi ro</th>
+					<th>Xác suất</th>
+					<th>Impact</th>
+					<th>Giảm thiểu</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>LLM API cost vượt dự toán khi tenant dùng nhiều</td>
+					<td>Cao</td>
+					<td>Cao</td>
+					<td>Token limit per request, quota per tenant theo plan, caching response phổ biến</td>
+			</tr>
+			<tr>
+					<td>3rd party storage cost tăng khi Knowledge Management scale</td>
+					<td>Trung bình</td>
+					<td>Trung bình</td>
+					<td>Lifecycle policy tự động xóa file cũ, compress trước khi lưu</td>
+			</tr>
+			<tr>
+					<td>Search platform cost (Algolia/Elasticsearch cloud) theo index size</td>
+					<td>Trung bình</td>
+					<td>Trung bình</td>
+					<td>Per-tenant index isolation tránh index dư thừa, xóa document khi tenant cancel</td>
+			</tr>
+			<tr>
+					<td>Infrastructure cost Phase 2 khi có nhiều tenant</td>
+					<td>Trung bình</td>
+					<td>Cao</td>
+					<td>Autoscaling + cost alert, Billing &amp; Quota enforce để tránh free-rider</td>
+			</tr>
+			<tr>
+					<td>Refactor cost nếu on-premise và SaaS codebase diverge</td>
+					<td>Thấp</td>
+					<td>Rất cao</td>
+					<td>Giữ monorepo chung, chỉ khác config — không fork từ đầu</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="-rủi-ro-về-chất-lượng">🎯 Rủi ro về chất lượng<a class="anchor" href="#-r%e1%bb%a7i-ro-v%e1%bb%81-ch%e1%ba%a5t-l%c6%b0%e1%bb%a3ng">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Rủi ro</th>
+					<th>Xác suất</th>
+					<th>Impact</th>
+					<th>Giảm thiểu</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Tenant isolation bug → data leak giữa các tenant</td>
+					<td>Thấp</td>
+					<td>Rất cao</td>
+					<td>Enforce <code>tenant_id</code> filter bắt buộc ở repository layer, test isolation là DoD</td>
+			</tr>
+			<tr>
+					<td>Chatbot RAG trả lời sai hoặc hallucinate</td>
+					<td>Trung bình</td>
+					<td>Cao</td>
+					<td>Bộ test cases chất lượng trả lời, hiển thị nguồn tài liệu để user verify</td>
+			</tr>
+			<tr>
+					<td>LLM latency cao → UX xấu</td>
+					<td>Cao</td>
+					<td>Cao</td>
+					<td>Streaming response, timeout rõ ràng, fallback message khi quá chậm</td>
+			</tr>
+			<tr>
+					<td>3rd party search/storage downtime ảnh hưởng product</td>
+					<td>Thấp</td>
+					<td>Cao</td>
+					<td>Circuit breaker, graceful degradation, SLA contract với provider</td>
+			</tr>
+			<tr>
+					<td>Security — JWT token bị leak hoặc RBAC misconfigure</td>
+					<td>Thấp</td>
+					<td>Rất cao</td>
+					<td>Keycloak làm tất cả auth, OWASP Top 10 audit trước mỗi launch</td>
+			</tr>
+			<tr>
+					<td>Performance suy giảm khi nhiều tenant dùng đồng thời</td>
+					<td>Trung bình</td>
+					<td>Cao</td>
+					<td>Load test 500 concurrent tenants trước SaaS launch, p95 &lt; 500ms là DoD</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+    </span>
+    <span>
+    
+      <a href="/docs/design/admin/" class="flex align-center">
+        <span>Admin</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#danh-sách-domain">Danh sách Domain</a></li>
+    <li><a href="#biểu-đồ-phân-tách-domain">Biểu đồ phân tách Domain</a></li>
+    <li><a href="#chi-tiết-từng-domain">Chi tiết từng Domain</a>
+      <ul>
+        <li><a href="#-cross-domain">⟂ Cross-domain</a></li>
+        <li><a href="#-product-domain">🚀 Product Domain</a></li>
+        <li><a href="#-operator">⚙️ Operator</a></li>
+      </ul>
+    </li>
+    <li><a href="#đánh-giá-mvp--minimum-marketable-feature">Đánh giá MVP &amp; Minimum Marketable Feature</a>
+      <ul>
+        <li><a href="#mvp--minimum-viable-product">MVP — Minimum Viable Product</a></li>
+        <li><a href="#mmf--minimum-marketable-feature">MMF — Minimum Marketable Feature</a></li>
+        <li><a href="#khoảng-cách-mvp--mmf">Khoảng cách MVP → MMF</a></li>
+      </ul>
+    </li>
+    <li><a href="#mốc-chiến-lược-phát-triển">Mốc chiến lược phát triển</a>
+      <ul>
+        <li><a href="#tổng-quan-2-phase">Tổng quan 2 phase</a></li>
+        <li><a href="#domain-theo-phase">Domain theo phase</a></li>
+        <li><a href="#timeline">Timeline</a></li>
+        <li><a href="#mục-tiêu-cải-thiện-sản-phẩm--phase-2">Mục tiêu cải thiện sản phẩm — Phase 2</a></li>
+        <li><a href="#launch-criteria">Launch criteria</a></li>
+      </ul>
+    </li>
+    <li><a href="#đánh-giá-thời-gian-thực-hiện">Đánh giá thời gian thực hiện</a>
+      <ul>
+        <li><a href="#phân-bổ-thời-gian-theo-domain">Phân bổ thời gian theo domain</a></li>
+      </ul>
+    </li>
+    <li><a href="#đánh-giá-khả-thi">Đánh giá khả thi</a>
+      <ul>
+        <li><a href="#khả-thi-về-kỹ-thuật">Khả thi về kỹ thuật</a></li>
+        <li><a href="#khả-thi-về-team">Khả thi về team</a></li>
+        <li><a href="#phụ-thuộc-bên-ngoài">Phụ thuộc bên ngoài</a></li>
+      </ul>
+    </li>
+    <li><a href="#đánh-giá-rủi-ro">Đánh giá rủi ro</a>
+      <ul>
+        <li><a href="#-rủi-ro-về-thời-gian">⏱️ Rủi ro về thời gian</a></li>
+        <li><a href="#-rủi-ro-về-chi-phí">💰 Rủi ro về chi phí</a></li>
+        <li><a href="#-rủi-ro-về-chất-lượng">🎯 Rủi ro về chất lượng</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

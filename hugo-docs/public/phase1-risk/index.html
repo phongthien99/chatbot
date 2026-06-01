@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="vi" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=40059&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Phase 1 — Đánh giá rủi ro (On-Premise v1.0)# Đánh giá từ các component docs chi tiết: chatbot · knowledge-management · search · notification · identity-access · tenant-management · audit-log · observability
+Tổng quan Phase 1# Thời gian 10 tuần · Sprint 0–4 Mục tiêu Platform chạy được, operator vận hành được Số component 15 services · 9 infra · 1 external API = 25 component Shared infra Temporal · MongoDB · ClickHouse · NATS · Centrifugo · MinIO · Redis · Keycloak · Traefik ⏱️ Rủi ro về thời gian# # Rủi ro Xác suất Impact Nguồn gốc Giảm thiểu T1 Sprint 0 underestimated — 9 infra cần setup: Traefik · Temporal (PostgreSQL backend) · MongoDB · ClickHouse · MinIO · NATS · Centrifugo · Redis · Keycloak. Mỗi cái có config không tầm thường Cao Cao phase1-overview Dành Sprint 0 toàn bộ cho infra, không merge feature code. Dùng Docker Compose trước, Helm sau. Acceptance: health check xanh toàn bộ trước Sprint 1 T2 Temporal Signal pattern phức tạp — Knowledge Management dùng WaitForUploadSignal trong DocumentUploadWorkflow. Đây là advanced Temporal usage (Signal &#43; workflow wait) ít người quen Trung bình Cao knowledge-management Spike 1 ngày trong Sprint 0 để verify Signal flow. Nếu quá phức tạp, fallback: polling MinIO thay vì Signal T3 Search provider chưa chọn — Search doc thiết kế với Provider Adapter, nhưng chưa quyết định Elasticsearch / Algolia / Meilisearch. Thời gian POC &#43; integrate có thể dài Cao Trung bình search Quyết định provider trước Sprint 2. Ưu tiên Meilisearch (self-hosted, dễ setup on-premise) T4 Dependency chain 3 domain — document-service → doc-worker → IndexDocumentWorkflow → SyncChatbotActivity. Bất kỳ domain nào chậm → chain bị block Trung bình Cao knowledge-management · search · chatbot Mock boundary rõ ràng từ Sprint 2: doc-worker gọi Search và Chatbot qua HTTP contract đã định sẵn, không chờ implementation thực T5 3 track BE song song — IAM · Tenant · Chatbot (Sprint 1), Knowledge · Search · Chatbot Enhancement (Sprint 2) Cao Cao phase1-overview API contract &#43; mock server trước khi code; daily sync 15 phút; integrate chỉ vào cuối sprint T6 Chatbot NATS shard routing — FNV hash routing, ordering per chatID, durable consumer ack. Logic phức tạp, dễ có edge case cần debug lâu Trung bình Trung bình chatbot Unit test riêng cho shard assignment. Integration test với 3&#43; concurrent chat sessions trước khi merge 💰 Rủi ro về chi phí# # Rủi ro Xác suất Impact Nguồn gốc Giảm thiểu C1 Gemini API cost vượt ngưỡng — Phase 1 on-premise chạy demo với nhiều tenant thử nghiệm, token không bị giới hạn Cao Cao chatbot Token limit per request ngay từ Phase 1. Hard cap per tenant/ngày ở chatbot-service. Alert khi cost &gt; ngưỡng C2 Search provider cost nếu chọn Algolia — Algolia tính phí theo số record và search request. On-premise demo với nhiều doc test có thể tốn Trung bình Trung bình search Dùng Meilisearch (self-hosted, miễn phí) cho Phase 1. Algolia chỉ cân nhắc Phase 2 SaaS nếu cần managed service C3 Temporal PostgreSQL — cần thêm PostgreSQL instance riêng cho Temporal backend, không dùng chung với MongoDB Thấp Thấp chatbot · knowledge · search Cho phép dùng chung PostgreSQL instance (database riêng). Đánh giá lại cho Phase 2 nếu load cao C4 MinIO storage — on-premise, operator chịu chi phí storage. Nếu tenant upload nhiều file lớn trong demo → disk đầy Trung bình Thấp knowledge-management Quota per tenant enforce từ Phase 1 (Free: 1GB). Alert khi disk &gt; 80% 🎯 Rủi ro về chất lượng# # Rủi ro Xác suất Impact Nguồn gốc Giảm thiểu Q1 Tenant isolation bug → data leak — MongoDB filter tenant_id bắt buộc ở nhiều service (IAM, Tenant, Knowledge, Search). Một service quên filter → cross-tenant query Thấp Rất cao tất cả service Repository layer enforce tenant_id trước mọi query. Test isolation là Definition of Done của mọi ticket. Audit log ghi mọi truy cập Q2 Temporal task queue nhầm — Chatbot, Knowledge, Search cùng Temporal cluster với task queue khác nhau (chat-queue, doc-processing, search-index-queue). Worker sai queue → activity không bao giờ được pick up, workflow treo Trung bình Cao chatbot · knowledge · search Config task queue là constant, không hard-code string. Integration test verify từng workflow với đúng worker. Temporal dashboard alert workflow pending &gt; 5 phút Q3 Pending document bị stuck — Browser upload MinIO thành công nhưng crash trước khi gọi upload-complete → document mãi ở status pending, workflow WaitForUploadSignal timeout sau 30 phút Cao Trung bình knowledge-management Cron job cleanup: mọi document pending &gt; 1 giờ → set failed, xóa MinIO object. Hiển thị rõ status trên UI Q4 MinIO bucket isolation — Bucket per tenant (tenant-{id}). Nếu ACL bucket bị misconfigure → cross-tenant đọc file được Thấp Rất cao knowledge-management IAM policy MinIO: mỗi service account chỉ được access bucket của tenant mình. Presigned URL có expiry 15 phút, không đoán được Q5 NATS durable consumer replay — Nếu consumer offset bị reset → token LLM được publish lại → duplicate trong ClickHouse, Centrifugo push lại Thấp Cao chatbot Idempotent INSERT ClickHouse theo message_id. Centrifugo dedup theo history TTL. Test scenario: restart worker-sync-chat giữa stream Q6 Centrifugo channel namespace — Phase 1 chỉ có chat:{chatID}. Phase 2 Notification thêm notifications:{userID}. Nếu không reserve namespace ngay → breaking change khi Phase 2 ra Thấp Trung bình chatbot · (notification Phase 2) Document rõ channel naming convention ngay từ Phase 1. Giữ prefix riêng per domain Q7 JWT propagation không nhất quán — Nhiều service tự validate JWT (chatbot-service, document-service, search-service). Nếu một service dùng sai public key hoặc sai claim → auth bypass Thấp Rất cao identity-access Tập trung validate JWT tại Traefik middleware. Service chỉ extract claim từ header đã verify, không tự verify lại. Keycloak là single source of truth Q8 ClickHouse partition key sai — Chatbot và Audit dùng chung ClickHouse. Nếu partition (tenant_id, created_date) không được enforce → query chậm, cross-tenant data lẫn Thấp Cao chatbot · audit-log Review schema trước Sprint 1. Test query plan với EXPLAIN trên data mẫu 🏗️ Rủi ro về vận hành (On-Premise)# # Rủi ro Xác suất Impact Giảm thiểu O1 Operator overwhelmed — Khách on-premise phải tự vận hành 25 component. Keycloak config phức tạp nhất (realm, client, RBAC) Cao Cao Runbook chi tiết per component. Một-click deploy script (Docker Compose) cho bản on-premise. Support SLA rõ ràng O2 Single point of failure — Phase 1 không có HA cho phần lớn infra (1 Temporal node, 1 NATS node). NATS down → chatbot mất token streaming Trung bình Cao Chấp nhận cho Phase 1 (on-premise demo). Ghi rõ trong SLA: “best-effort, no HA”. HA là Phase 2 SaaS yêu cầu O3 Temporal PostgreSQL single node — Temporal backend mất → mọi workflow đang chạy bị treo Thấp Rất cao Backup PostgreSQL mỗi giờ. Recovery procedure trong runbook O4 Observability setup phức tạp — Fluent Bit → Loki → Grafana → Prometheus → Jaeger. Nếu scrape config sai → không có metrics → mù khi debug production Trung bình Cao Grafana dashboard template sẵn có. Smoke test: 1 request qua toàn hệ thống, verify trace xuất hiện trong Jaeger và log xuất hiện trong Loki Ma trận rủi ro# Impact │ │ Rất cao │ Q1·Q7 T1·T4·T5·Q2 Q3·Q4·Q8·O3 │ Cao │ C1 T2·T6·O2·O4 T3 │ TB │ C2·C4 T5 │ Thấp │ C3 C3 │ └──────────────────────────────────────────── Xác suất │ Thấp TB Cao Tổng hợp ưu tiên xử lý# Ưu tiên Rủi ro Hành động ngay 🔴 Bắt buộc T1 — Sprint 0 infra Allocate full Sprint 0, không merge feature 🔴 Bắt buộc Q1 — Tenant isolation Repository pattern &#43; DoD test isolation 🔴 Bắt buộc Q7 — JWT propagation Validate tập trung tại Traefik, không distribute 🟠 Cao T3 — Chưa chọn search provider Quyết định trước Sprint 2 🟠 Cao T2 — Temporal Signal spike Spike 1 ngày Sprint 0 🟠 Cao Q2 — Task queue nhầm Constant config &#43; integration test 🟠 Cao Q3 — Pending document stuck Cron cleanup &#43; UI status 🟡 Trung bình T4 — Dependency chain Mock contract từ sớm 🟡 Trung bình O1 — Operator burden Runbook &#43; one-click deploy 🟡 Trung bình O4 — Observability setup Template dashboard sẵn 🟢 Theo dõi C1 — Gemini cost Hard cap &#43; alert 🟢 Theo dõi Q5 — NATS replay Idempotent INSERT ">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:40059/phase1-risk/">
+	<meta property="og:site_name" content="AI SaaS Documentation">
+	<meta property="og:title" content="AI SaaS Documentation">
+	<meta property="og:description" content="Phase 1 — Đánh giá rủi ro (On-Premise v1.0)# Đánh giá từ các component docs chi tiết: chatbot · knowledge-management · search · notification · identity-access · tenant-management · audit-log · observability
+Tổng quan Phase 1# Thời gian 10 tuần · Sprint 0–4 Mục tiêu Platform chạy được, operator vận hành được Số component 15 services · 9 infra · 1 external API = 25 component Shared infra Temporal · MongoDB · ClickHouse · NATS · Centrifugo · MinIO · Redis · Keycloak · Traefik ⏱️ Rủi ro về thời gian# # Rủi ro Xác suất Impact Nguồn gốc Giảm thiểu T1 Sprint 0 underestimated — 9 infra cần setup: Traefik · Temporal (PostgreSQL backend) · MongoDB · ClickHouse · MinIO · NATS · Centrifugo · Redis · Keycloak. Mỗi cái có config không tầm thường Cao Cao phase1-overview Dành Sprint 0 toàn bộ cho infra, không merge feature code. Dùng Docker Compose trước, Helm sau. Acceptance: health check xanh toàn bộ trước Sprint 1 T2 Temporal Signal pattern phức tạp — Knowledge Management dùng WaitForUploadSignal trong DocumentUploadWorkflow. Đây là advanced Temporal usage (Signal &#43; workflow wait) ít người quen Trung bình Cao knowledge-management Spike 1 ngày trong Sprint 0 để verify Signal flow. Nếu quá phức tạp, fallback: polling MinIO thay vì Signal T3 Search provider chưa chọn — Search doc thiết kế với Provider Adapter, nhưng chưa quyết định Elasticsearch / Algolia / Meilisearch. Thời gian POC &#43; integrate có thể dài Cao Trung bình search Quyết định provider trước Sprint 2. Ưu tiên Meilisearch (self-hosted, dễ setup on-premise) T4 Dependency chain 3 domain — document-service → doc-worker → IndexDocumentWorkflow → SyncChatbotActivity. Bất kỳ domain nào chậm → chain bị block Trung bình Cao knowledge-management · search · chatbot Mock boundary rõ ràng từ Sprint 2: doc-worker gọi Search và Chatbot qua HTTP contract đã định sẵn, không chờ implementation thực T5 3 track BE song song — IAM · Tenant · Chatbot (Sprint 1), Knowledge · Search · Chatbot Enhancement (Sprint 2) Cao Cao phase1-overview API contract &#43; mock server trước khi code; daily sync 15 phút; integrate chỉ vào cuối sprint T6 Chatbot NATS shard routing — FNV hash routing, ordering per chatID, durable consumer ack. Logic phức tạp, dễ có edge case cần debug lâu Trung bình Trung bình chatbot Unit test riêng cho shard assignment. Integration test với 3&#43; concurrent chat sessions trước khi merge 💰 Rủi ro về chi phí# # Rủi ro Xác suất Impact Nguồn gốc Giảm thiểu C1 Gemini API cost vượt ngưỡng — Phase 1 on-premise chạy demo với nhiều tenant thử nghiệm, token không bị giới hạn Cao Cao chatbot Token limit per request ngay từ Phase 1. Hard cap per tenant/ngày ở chatbot-service. Alert khi cost &gt; ngưỡng C2 Search provider cost nếu chọn Algolia — Algolia tính phí theo số record và search request. On-premise demo với nhiều doc test có thể tốn Trung bình Trung bình search Dùng Meilisearch (self-hosted, miễn phí) cho Phase 1. Algolia chỉ cân nhắc Phase 2 SaaS nếu cần managed service C3 Temporal PostgreSQL — cần thêm PostgreSQL instance riêng cho Temporal backend, không dùng chung với MongoDB Thấp Thấp chatbot · knowledge · search Cho phép dùng chung PostgreSQL instance (database riêng). Đánh giá lại cho Phase 2 nếu load cao C4 MinIO storage — on-premise, operator chịu chi phí storage. Nếu tenant upload nhiều file lớn trong demo → disk đầy Trung bình Thấp knowledge-management Quota per tenant enforce từ Phase 1 (Free: 1GB). Alert khi disk &gt; 80% 🎯 Rủi ro về chất lượng# # Rủi ro Xác suất Impact Nguồn gốc Giảm thiểu Q1 Tenant isolation bug → data leak — MongoDB filter tenant_id bắt buộc ở nhiều service (IAM, Tenant, Knowledge, Search). Một service quên filter → cross-tenant query Thấp Rất cao tất cả service Repository layer enforce tenant_id trước mọi query. Test isolation là Definition of Done của mọi ticket. Audit log ghi mọi truy cập Q2 Temporal task queue nhầm — Chatbot, Knowledge, Search cùng Temporal cluster với task queue khác nhau (chat-queue, doc-processing, search-index-queue). Worker sai queue → activity không bao giờ được pick up, workflow treo Trung bình Cao chatbot · knowledge · search Config task queue là constant, không hard-code string. Integration test verify từng workflow với đúng worker. Temporal dashboard alert workflow pending &gt; 5 phút Q3 Pending document bị stuck — Browser upload MinIO thành công nhưng crash trước khi gọi upload-complete → document mãi ở status pending, workflow WaitForUploadSignal timeout sau 30 phút Cao Trung bình knowledge-management Cron job cleanup: mọi document pending &gt; 1 giờ → set failed, xóa MinIO object. Hiển thị rõ status trên UI Q4 MinIO bucket isolation — Bucket per tenant (tenant-{id}). Nếu ACL bucket bị misconfigure → cross-tenant đọc file được Thấp Rất cao knowledge-management IAM policy MinIO: mỗi service account chỉ được access bucket của tenant mình. Presigned URL có expiry 15 phút, không đoán được Q5 NATS durable consumer replay — Nếu consumer offset bị reset → token LLM được publish lại → duplicate trong ClickHouse, Centrifugo push lại Thấp Cao chatbot Idempotent INSERT ClickHouse theo message_id. Centrifugo dedup theo history TTL. Test scenario: restart worker-sync-chat giữa stream Q6 Centrifugo channel namespace — Phase 1 chỉ có chat:{chatID}. Phase 2 Notification thêm notifications:{userID}. Nếu không reserve namespace ngay → breaking change khi Phase 2 ra Thấp Trung bình chatbot · (notification Phase 2) Document rõ channel naming convention ngay từ Phase 1. Giữ prefix riêng per domain Q7 JWT propagation không nhất quán — Nhiều service tự validate JWT (chatbot-service, document-service, search-service). Nếu một service dùng sai public key hoặc sai claim → auth bypass Thấp Rất cao identity-access Tập trung validate JWT tại Traefik middleware. Service chỉ extract claim từ header đã verify, không tự verify lại. Keycloak là single source of truth Q8 ClickHouse partition key sai — Chatbot và Audit dùng chung ClickHouse. Nếu partition (tenant_id, created_date) không được enforce → query chậm, cross-tenant data lẫn Thấp Cao chatbot · audit-log Review schema trước Sprint 1. Test query plan với EXPLAIN trên data mẫu 🏗️ Rủi ro về vận hành (On-Premise)# # Rủi ro Xác suất Impact Giảm thiểu O1 Operator overwhelmed — Khách on-premise phải tự vận hành 25 component. Keycloak config phức tạp nhất (realm, client, RBAC) Cao Cao Runbook chi tiết per component. Một-click deploy script (Docker Compose) cho bản on-premise. Support SLA rõ ràng O2 Single point of failure — Phase 1 không có HA cho phần lớn infra (1 Temporal node, 1 NATS node). NATS down → chatbot mất token streaming Trung bình Cao Chấp nhận cho Phase 1 (on-premise demo). Ghi rõ trong SLA: “best-effort, no HA”. HA là Phase 2 SaaS yêu cầu O3 Temporal PostgreSQL single node — Temporal backend mất → mọi workflow đang chạy bị treo Thấp Rất cao Backup PostgreSQL mỗi giờ. Recovery procedure trong runbook O4 Observability setup phức tạp — Fluent Bit → Loki → Grafana → Prometheus → Jaeger. Nếu scrape config sai → không có metrics → mù khi debug production Trung bình Cao Grafana dashboard template sẵn có. Smoke test: 1 request qua toàn hệ thống, verify trace xuất hiện trong Jaeger và log xuất hiện trong Loki Ma trận rủi ro# Impact │ │ Rất cao │ Q1·Q7 T1·T4·T5·Q2 Q3·Q4·Q8·O3 │ Cao │ C1 T2·T6·O2·O4 T3 │ TB │ C2·C4 T5 │ Thấp │ C3 C3 │ └──────────────────────────────────────────── Xác suất │ Thấp TB Cao Tổng hợp ưu tiên xử lý# Ưu tiên Rủi ro Hành động ngay 🔴 Bắt buộc T1 — Sprint 0 infra Allocate full Sprint 0, không merge feature 🔴 Bắt buộc Q1 — Tenant isolation Repository pattern &#43; DoD test isolation 🔴 Bắt buộc Q7 — JWT propagation Validate tập trung tại Traefik, không distribute 🟠 Cao T3 — Chưa chọn search provider Quyết định trước Sprint 2 🟠 Cao T2 — Temporal Signal spike Spike 1 ngày Sprint 0 🟠 Cao Q2 — Task queue nhầm Constant config &#43; integration test 🟠 Cao Q3 — Pending document stuck Cron cleanup &#43; UI status 🟡 Trung bình T4 — Dependency chain Mock contract từ sớm 🟡 Trung bình O1 — Operator burden Runbook &#43; one-click deploy 🟡 Trung bình O4 — Observability setup Template dashboard sẵn 🟢 Theo dõi C1 — Gemini cost Hard cap &#43; alert 🟢 Theo dõi Q5 — NATS replay Idempotent INSERT">
+	<meta property="og:locale" content="vi">
+	<meta property="og:type" content="article">
+
+
+	<meta itemprop="name" content="AI SaaS Documentation">
+	<meta itemprop="description" content="Phase 1 — Đánh giá rủi ro (On-Premise v1.0)# Đánh giá từ các component docs chi tiết: chatbot · knowledge-management · search · notification · identity-access · tenant-management · audit-log · observability
+Tổng quan Phase 1# Thời gian 10 tuần · Sprint 0–4 Mục tiêu Platform chạy được, operator vận hành được Số component 15 services · 9 infra · 1 external API = 25 component Shared infra Temporal · MongoDB · ClickHouse · NATS · Centrifugo · MinIO · Redis · Keycloak · Traefik ⏱️ Rủi ro về thời gian# # Rủi ro Xác suất Impact Nguồn gốc Giảm thiểu T1 Sprint 0 underestimated — 9 infra cần setup: Traefik · Temporal (PostgreSQL backend) · MongoDB · ClickHouse · MinIO · NATS · Centrifugo · Redis · Keycloak. Mỗi cái có config không tầm thường Cao Cao phase1-overview Dành Sprint 0 toàn bộ cho infra, không merge feature code. Dùng Docker Compose trước, Helm sau. Acceptance: health check xanh toàn bộ trước Sprint 1 T2 Temporal Signal pattern phức tạp — Knowledge Management dùng WaitForUploadSignal trong DocumentUploadWorkflow. Đây là advanced Temporal usage (Signal &#43; workflow wait) ít người quen Trung bình Cao knowledge-management Spike 1 ngày trong Sprint 0 để verify Signal flow. Nếu quá phức tạp, fallback: polling MinIO thay vì Signal T3 Search provider chưa chọn — Search doc thiết kế với Provider Adapter, nhưng chưa quyết định Elasticsearch / Algolia / Meilisearch. Thời gian POC &#43; integrate có thể dài Cao Trung bình search Quyết định provider trước Sprint 2. Ưu tiên Meilisearch (self-hosted, dễ setup on-premise) T4 Dependency chain 3 domain — document-service → doc-worker → IndexDocumentWorkflow → SyncChatbotActivity. Bất kỳ domain nào chậm → chain bị block Trung bình Cao knowledge-management · search · chatbot Mock boundary rõ ràng từ Sprint 2: doc-worker gọi Search và Chatbot qua HTTP contract đã định sẵn, không chờ implementation thực T5 3 track BE song song — IAM · Tenant · Chatbot (Sprint 1), Knowledge · Search · Chatbot Enhancement (Sprint 2) Cao Cao phase1-overview API contract &#43; mock server trước khi code; daily sync 15 phút; integrate chỉ vào cuối sprint T6 Chatbot NATS shard routing — FNV hash routing, ordering per chatID, durable consumer ack. Logic phức tạp, dễ có edge case cần debug lâu Trung bình Trung bình chatbot Unit test riêng cho shard assignment. Integration test với 3&#43; concurrent chat sessions trước khi merge 💰 Rủi ro về chi phí# # Rủi ro Xác suất Impact Nguồn gốc Giảm thiểu C1 Gemini API cost vượt ngưỡng — Phase 1 on-premise chạy demo với nhiều tenant thử nghiệm, token không bị giới hạn Cao Cao chatbot Token limit per request ngay từ Phase 1. Hard cap per tenant/ngày ở chatbot-service. Alert khi cost &gt; ngưỡng C2 Search provider cost nếu chọn Algolia — Algolia tính phí theo số record và search request. On-premise demo với nhiều doc test có thể tốn Trung bình Trung bình search Dùng Meilisearch (self-hosted, miễn phí) cho Phase 1. Algolia chỉ cân nhắc Phase 2 SaaS nếu cần managed service C3 Temporal PostgreSQL — cần thêm PostgreSQL instance riêng cho Temporal backend, không dùng chung với MongoDB Thấp Thấp chatbot · knowledge · search Cho phép dùng chung PostgreSQL instance (database riêng). Đánh giá lại cho Phase 2 nếu load cao C4 MinIO storage — on-premise, operator chịu chi phí storage. Nếu tenant upload nhiều file lớn trong demo → disk đầy Trung bình Thấp knowledge-management Quota per tenant enforce từ Phase 1 (Free: 1GB). Alert khi disk &gt; 80% 🎯 Rủi ro về chất lượng# # Rủi ro Xác suất Impact Nguồn gốc Giảm thiểu Q1 Tenant isolation bug → data leak — MongoDB filter tenant_id bắt buộc ở nhiều service (IAM, Tenant, Knowledge, Search). Một service quên filter → cross-tenant query Thấp Rất cao tất cả service Repository layer enforce tenant_id trước mọi query. Test isolation là Definition of Done của mọi ticket. Audit log ghi mọi truy cập Q2 Temporal task queue nhầm — Chatbot, Knowledge, Search cùng Temporal cluster với task queue khác nhau (chat-queue, doc-processing, search-index-queue). Worker sai queue → activity không bao giờ được pick up, workflow treo Trung bình Cao chatbot · knowledge · search Config task queue là constant, không hard-code string. Integration test verify từng workflow với đúng worker. Temporal dashboard alert workflow pending &gt; 5 phút Q3 Pending document bị stuck — Browser upload MinIO thành công nhưng crash trước khi gọi upload-complete → document mãi ở status pending, workflow WaitForUploadSignal timeout sau 30 phút Cao Trung bình knowledge-management Cron job cleanup: mọi document pending &gt; 1 giờ → set failed, xóa MinIO object. Hiển thị rõ status trên UI Q4 MinIO bucket isolation — Bucket per tenant (tenant-{id}). Nếu ACL bucket bị misconfigure → cross-tenant đọc file được Thấp Rất cao knowledge-management IAM policy MinIO: mỗi service account chỉ được access bucket của tenant mình. Presigned URL có expiry 15 phút, không đoán được Q5 NATS durable consumer replay — Nếu consumer offset bị reset → token LLM được publish lại → duplicate trong ClickHouse, Centrifugo push lại Thấp Cao chatbot Idempotent INSERT ClickHouse theo message_id. Centrifugo dedup theo history TTL. Test scenario: restart worker-sync-chat giữa stream Q6 Centrifugo channel namespace — Phase 1 chỉ có chat:{chatID}. Phase 2 Notification thêm notifications:{userID}. Nếu không reserve namespace ngay → breaking change khi Phase 2 ra Thấp Trung bình chatbot · (notification Phase 2) Document rõ channel naming convention ngay từ Phase 1. Giữ prefix riêng per domain Q7 JWT propagation không nhất quán — Nhiều service tự validate JWT (chatbot-service, document-service, search-service). Nếu một service dùng sai public key hoặc sai claim → auth bypass Thấp Rất cao identity-access Tập trung validate JWT tại Traefik middleware. Service chỉ extract claim từ header đã verify, không tự verify lại. Keycloak là single source of truth Q8 ClickHouse partition key sai — Chatbot và Audit dùng chung ClickHouse. Nếu partition (tenant_id, created_date) không được enforce → query chậm, cross-tenant data lẫn Thấp Cao chatbot · audit-log Review schema trước Sprint 1. Test query plan với EXPLAIN trên data mẫu 🏗️ Rủi ro về vận hành (On-Premise)# # Rủi ro Xác suất Impact Giảm thiểu O1 Operator overwhelmed — Khách on-premise phải tự vận hành 25 component. Keycloak config phức tạp nhất (realm, client, RBAC) Cao Cao Runbook chi tiết per component. Một-click deploy script (Docker Compose) cho bản on-premise. Support SLA rõ ràng O2 Single point of failure — Phase 1 không có HA cho phần lớn infra (1 Temporal node, 1 NATS node). NATS down → chatbot mất token streaming Trung bình Cao Chấp nhận cho Phase 1 (on-premise demo). Ghi rõ trong SLA: “best-effort, no HA”. HA là Phase 2 SaaS yêu cầu O3 Temporal PostgreSQL single node — Temporal backend mất → mọi workflow đang chạy bị treo Thấp Rất cao Backup PostgreSQL mỗi giờ. Recovery procedure trong runbook O4 Observability setup phức tạp — Fluent Bit → Loki → Grafana → Prometheus → Jaeger. Nếu scrape config sai → không có metrics → mù khi debug production Trung bình Cao Grafana dashboard template sẵn có. Smoke test: 1 request qua toàn hệ thống, verify trace xuất hiện trong Jaeger và log xuất hiện trong Loki Ma trận rủi ro# Impact │ │ Rất cao │ Q1·Q7 T1·T4·T5·Q2 Q3·Q4·Q8·O3 │ Cao │ C1 T2·T6·O2·O4 T3 │ TB │ C2·C4 T5 │ Thấp │ C3 C3 │ └──────────────────────────────────────────── Xác suất │ Thấp TB Cao Tổng hợp ưu tiên xử lý# Ưu tiên Rủi ro Hành động ngay 🔴 Bắt buộc T1 — Sprint 0 infra Allocate full Sprint 0, không merge feature 🔴 Bắt buộc Q1 — Tenant isolation Repository pattern &#43; DoD test isolation 🔴 Bắt buộc Q7 — JWT propagation Validate tập trung tại Traefik, không distribute 🟠 Cao T3 — Chưa chọn search provider Quyết định trước Sprint 2 🟠 Cao T2 — Temporal Signal spike Spike 1 ngày Sprint 0 🟠 Cao Q2 — Task queue nhầm Constant config &#43; integration test 🟠 Cao Q3 — Pending document stuck Cron cleanup &#43; UI status 🟡 Trung bình T4 — Dependency chain Mock contract từ sớm 🟡 Trung bình O1 — Operator burden Runbook &#43; one-click deploy 🟡 Trung bình O4 — Observability setup Template dashboard sẵn 🟢 Theo dõi C1 — Gemini cost Hard cap &#43; alert 🟢 Theo dõi Q5 — NATS replay Idempotent INSERT">
+	<meta itemprop="wordCount" content="1401">
+
+<title>Phase1 Risk • AI SaaS Documentation</title>
+<link rel="icon" href="/favicon.png" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:40059/phase1-risk/">
+<link rel="stylesheet" href="/book.min.98c83e4c8e1c8661368bcb29bbaf4dcc9d31b8164f76aae322d82d86a9750c65.css" integrity="sha256-mMg&#43;TI4chmE2i8spu69NzJ0xuBZPdqrjItgthql1DGU=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.ebd6c2bc64c35d00f5748be0be63a8b1744664a3ff852b10135afda5e9ac4ccf.js" integrity="sha256-69bCvGTDXQD1dIvgvmOosXRGZKP/hSsQE1r9pemsTM8=" crossorigin="anonymous"></script>
+
+  
+</head>
+<body dir="ltr" class="book-kind-page book-type-page">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<h2 class="book-brand">
+  <a class="flex align-center" href="/"><span>AI SaaS Documentation</span>
+  </a>
+</h2>
+
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>Phase1 Risk</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#tổng-quan-phase-1">Tổng quan Phase 1</a></li>
+    <li><a href="#-rủi-ro-về-thời-gian">⏱️ Rủi ro về thời gian</a></li>
+    <li><a href="#-rủi-ro-về-chi-phí">💰 Rủi ro về chi phí</a></li>
+    <li><a href="#-rủi-ro-về-chất-lượng">🎯 Rủi ro về chất lượng</a></li>
+    <li><a href="#-rủi-ro-về-vận-hành-on-premise">🏗️ Rủi ro về vận hành (On-Premise)</a></li>
+    <li><a href="#ma-trận-rủi-ro">Ma trận rủi ro</a></li>
+    <li><a href="#tổng-hợp-ưu-tiên-xử-lý">Tổng hợp ưu tiên xử lý</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="phase-1--đánh-giá-rủi-ro-on-premise-v10">Phase 1 — Đánh giá rủi ro (On-Premise v1.0)<a class="anchor" href="#phase-1--%c4%91%c3%a1nh-gi%c3%a1-r%e1%bb%a7i-ro-on-premise-v10">#</a></h1>
+<blockquote class='book-hint '>
+<p>Đánh giá từ các component docs chi tiết: <a href="chatbot.md">chatbot</a> · <a href="knowledge-management.md">knowledge-management</a> · <a href="search.md">search</a> · <a href="notification.md">notification</a> · <a href="identity-access.md">identity-access</a> · <a href="tenant-management.md">tenant-management</a> · <a href="audit-log.md">audit-log</a> · <a href="observability.md">observability</a></p>
+</blockquote><hr>
+<h2 id="tổng-quan-phase-1">Tổng quan Phase 1<a class="anchor" href="#t%e1%bb%95ng-quan-phase-1">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th></th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Thời gian</td>
+					<td>10 tuần · Sprint 0–4</td>
+			</tr>
+			<tr>
+					<td>Mục tiêu</td>
+					<td>Platform chạy được, operator vận hành được</td>
+			</tr>
+			<tr>
+					<td>Số component</td>
+					<td>15 services · 9 infra · 1 external API = <strong>25 component</strong></td>
+			</tr>
+			<tr>
+					<td>Shared infra</td>
+					<td>Temporal · MongoDB · ClickHouse · NATS · Centrifugo · MinIO · Redis · Keycloak · Traefik</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="-rủi-ro-về-thời-gian">⏱️ Rủi ro về thời gian<a class="anchor" href="#-r%e1%bb%a7i-ro-v%e1%bb%81-th%e1%bb%9di-gian">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>#</th>
+					<th>Rủi ro</th>
+					<th>Xác suất</th>
+					<th>Impact</th>
+					<th>Nguồn gốc</th>
+					<th>Giảm thiểu</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>T1</td>
+					<td><strong>Sprint 0 underestimated</strong> — 9 infra cần setup: Traefik · Temporal (PostgreSQL backend) · MongoDB · ClickHouse · MinIO · NATS · Centrifugo · Redis · Keycloak. Mỗi cái có config không tầm thường</td>
+					<td>Cao</td>
+					<td>Cao</td>
+					<td>phase1-overview</td>
+					<td>Dành Sprint 0 <strong>toàn bộ</strong> cho infra, không merge feature code. Dùng Docker Compose trước, Helm sau. Acceptance: health check xanh toàn bộ trước Sprint 1</td>
+			</tr>
+			<tr>
+					<td>T2</td>
+					<td><strong>Temporal Signal pattern phức tạp</strong> — Knowledge Management dùng <code>WaitForUploadSignal</code> trong <code>DocumentUploadWorkflow</code>. Đây là advanced Temporal usage (Signal + workflow wait) ít người quen</td>
+					<td>Trung bình</td>
+					<td>Cao</td>
+					<td>knowledge-management</td>
+					<td>Spike 1 ngày trong Sprint 0 để verify Signal flow. Nếu quá phức tạp, fallback: polling MinIO thay vì Signal</td>
+			</tr>
+			<tr>
+					<td>T3</td>
+					<td><strong>Search provider chưa chọn</strong> — Search doc thiết kế với Provider Adapter, nhưng chưa quyết định Elasticsearch / Algolia / Meilisearch. Thời gian POC + integrate có thể dài</td>
+					<td>Cao</td>
+					<td>Trung bình</td>
+					<td>search</td>
+					<td>Quyết định provider <strong>trước Sprint 2</strong>. Ưu tiên Meilisearch (self-hosted, dễ setup on-premise)</td>
+			</tr>
+			<tr>
+					<td>T4</td>
+					<td><strong>Dependency chain 3 domain</strong> — document-service → doc-worker → IndexDocumentWorkflow → SyncChatbotActivity. Bất kỳ domain nào chậm → chain bị block</td>
+					<td>Trung bình</td>
+					<td>Cao</td>
+					<td>knowledge-management · search · chatbot</td>
+					<td>Mock boundary rõ ràng từ Sprint 2: doc-worker gọi Search và Chatbot qua HTTP contract đã định sẵn, không chờ implementation thực</td>
+			</tr>
+			<tr>
+					<td>T5</td>
+					<td><strong>3 track BE song song</strong> — IAM · Tenant · Chatbot (Sprint 1), Knowledge · Search · Chatbot Enhancement (Sprint 2)</td>
+					<td>Cao</td>
+					<td>Cao</td>
+					<td>phase1-overview</td>
+					<td>API contract + mock server trước khi code; daily sync 15 phút; integrate chỉ vào cuối sprint</td>
+			</tr>
+			<tr>
+					<td>T6</td>
+					<td><strong>Chatbot NATS shard routing</strong> — FNV hash routing, ordering per chatID, durable consumer ack. Logic phức tạp, dễ có edge case cần debug lâu</td>
+					<td>Trung bình</td>
+					<td>Trung bình</td>
+					<td>chatbot</td>
+					<td>Unit test riêng cho shard assignment. Integration test với 3+ concurrent chat sessions trước khi merge</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="-rủi-ro-về-chi-phí">💰 Rủi ro về chi phí<a class="anchor" href="#-r%e1%bb%a7i-ro-v%e1%bb%81-chi-ph%c3%ad">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>#</th>
+					<th>Rủi ro</th>
+					<th>Xác suất</th>
+					<th>Impact</th>
+					<th>Nguồn gốc</th>
+					<th>Giảm thiểu</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>C1</td>
+					<td><strong>Gemini API cost vượt ngưỡng</strong> — Phase 1 on-premise chạy demo với nhiều tenant thử nghiệm, token không bị giới hạn</td>
+					<td>Cao</td>
+					<td>Cao</td>
+					<td>chatbot</td>
+					<td>Token limit per request ngay từ Phase 1. Hard cap per tenant/ngày ở chatbot-service. Alert khi cost &gt; ngưỡng</td>
+			</tr>
+			<tr>
+					<td>C2</td>
+					<td><strong>Search provider cost nếu chọn Algolia</strong> — Algolia tính phí theo số record và search request. On-premise demo với nhiều doc test có thể tốn</td>
+					<td>Trung bình</td>
+					<td>Trung bình</td>
+					<td>search</td>
+					<td>Dùng Meilisearch (self-hosted, miễn phí) cho Phase 1. Algolia chỉ cân nhắc Phase 2 SaaS nếu cần managed service</td>
+			</tr>
+			<tr>
+					<td>C3</td>
+					<td><strong>Temporal PostgreSQL</strong> — cần thêm PostgreSQL instance riêng cho Temporal backend, không dùng chung với MongoDB</td>
+					<td>Thấp</td>
+					<td>Thấp</td>
+					<td>chatbot · knowledge · search</td>
+					<td>Cho phép dùng chung PostgreSQL instance (database riêng). Đánh giá lại cho Phase 2 nếu load cao</td>
+			</tr>
+			<tr>
+					<td>C4</td>
+					<td><strong>MinIO storage</strong> — on-premise, operator chịu chi phí storage. Nếu tenant upload nhiều file lớn trong demo → disk đầy</td>
+					<td>Trung bình</td>
+					<td>Thấp</td>
+					<td>knowledge-management</td>
+					<td>Quota per tenant enforce từ Phase 1 (Free: 1GB). Alert khi disk &gt; 80%</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="-rủi-ro-về-chất-lượng">🎯 Rủi ro về chất lượng<a class="anchor" href="#-r%e1%bb%a7i-ro-v%e1%bb%81-ch%e1%ba%a5t-l%c6%b0%e1%bb%a3ng">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>#</th>
+					<th>Rủi ro</th>
+					<th>Xác suất</th>
+					<th>Impact</th>
+					<th>Nguồn gốc</th>
+					<th>Giảm thiểu</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Q1</td>
+					<td><strong>Tenant isolation bug → data leak</strong> — MongoDB filter <code>tenant_id</code> bắt buộc ở nhiều service (IAM, Tenant, Knowledge, Search). Một service quên filter → cross-tenant query</td>
+					<td>Thấp</td>
+					<td>Rất cao</td>
+					<td>tất cả service</td>
+					<td>Repository layer enforce <code>tenant_id</code> trước mọi query. Test isolation là <strong>Definition of Done</strong> của mọi ticket. Audit log ghi mọi truy cập</td>
+			</tr>
+			<tr>
+					<td>Q2</td>
+					<td><strong>Temporal task queue nhầm</strong> — Chatbot, Knowledge, Search cùng Temporal cluster với task queue khác nhau (<code>chat-queue</code>, <code>doc-processing</code>, <code>search-index-queue</code>). Worker sai queue → activity không bao giờ được pick up, workflow treo</td>
+					<td>Trung bình</td>
+					<td>Cao</td>
+					<td>chatbot · knowledge · search</td>
+					<td>Config task queue là constant, không hard-code string. Integration test verify từng workflow với đúng worker. Temporal dashboard alert workflow pending &gt; 5 phút</td>
+			</tr>
+			<tr>
+					<td>Q3</td>
+					<td><strong>Pending document bị stuck</strong> — Browser upload MinIO thành công nhưng crash trước khi gọi <code>upload-complete</code> → document mãi ở status <code>pending</code>, workflow <code>WaitForUploadSignal</code> timeout sau 30 phút</td>
+					<td>Cao</td>
+					<td>Trung bình</td>
+					<td>knowledge-management</td>
+					<td>Cron job cleanup: mọi document <code>pending</code> &gt; 1 giờ → set <code>failed</code>, xóa MinIO object. Hiển thị rõ status trên UI</td>
+			</tr>
+			<tr>
+					<td>Q4</td>
+					<td><strong>MinIO bucket isolation</strong> — Bucket per tenant (<code>tenant-{id}</code>). Nếu ACL bucket bị misconfigure → cross-tenant đọc file được</td>
+					<td>Thấp</td>
+					<td>Rất cao</td>
+					<td>knowledge-management</td>
+					<td>IAM policy MinIO: mỗi service account chỉ được access bucket của tenant mình. Presigned URL có expiry 15 phút, không đoán được</td>
+			</tr>
+			<tr>
+					<td>Q5</td>
+					<td><strong>NATS durable consumer replay</strong> — Nếu consumer offset bị reset → token LLM được publish lại → duplicate trong ClickHouse, Centrifugo push lại</td>
+					<td>Thấp</td>
+					<td>Cao</td>
+					<td>chatbot</td>
+					<td>Idempotent INSERT ClickHouse theo <code>message_id</code>. Centrifugo dedup theo history TTL. Test scenario: restart worker-sync-chat giữa stream</td>
+			</tr>
+			<tr>
+					<td>Q6</td>
+					<td><strong>Centrifugo channel namespace</strong> — Phase 1 chỉ có <code>chat:{chatID}</code>. Phase 2 Notification thêm <code>notifications:{userID}</code>. Nếu không reserve namespace ngay → breaking change khi Phase 2 ra</td>
+					<td>Thấp</td>
+					<td>Trung bình</td>
+					<td>chatbot · (notification Phase 2)</td>
+					<td>Document rõ channel naming convention ngay từ Phase 1. Giữ prefix riêng per domain</td>
+			</tr>
+			<tr>
+					<td>Q7</td>
+					<td><strong>JWT propagation không nhất quán</strong> — Nhiều service tự validate JWT (chatbot-service, document-service, search-service). Nếu một service dùng sai public key hoặc sai claim → auth bypass</td>
+					<td>Thấp</td>
+					<td>Rất cao</td>
+					<td>identity-access</td>
+					<td>Tập trung validate JWT tại Traefik middleware. Service chỉ extract claim từ header đã verify, không tự verify lại. Keycloak là single source of truth</td>
+			</tr>
+			<tr>
+					<td>Q8</td>
+					<td><strong>ClickHouse partition key sai</strong> — Chatbot và Audit dùng chung ClickHouse. Nếu partition <code>(tenant_id, created_date)</code> không được enforce → query chậm, cross-tenant data lẫn</td>
+					<td>Thấp</td>
+					<td>Cao</td>
+					<td>chatbot · audit-log</td>
+					<td>Review schema trước Sprint 1. Test query plan với <code>EXPLAIN</code> trên data mẫu</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="-rủi-ro-về-vận-hành-on-premise">🏗️ Rủi ro về vận hành (On-Premise)<a class="anchor" href="#-r%e1%bb%a7i-ro-v%e1%bb%81-v%e1%ba%adn-h%c3%a0nh-on-premise">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>#</th>
+					<th>Rủi ro</th>
+					<th>Xác suất</th>
+					<th>Impact</th>
+					<th>Giảm thiểu</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>O1</td>
+					<td><strong>Operator overwhelmed</strong> — Khách on-premise phải tự vận hành 25 component. Keycloak config phức tạp nhất (realm, client, RBAC)</td>
+					<td>Cao</td>
+					<td>Cao</td>
+					<td>Runbook chi tiết per component. Một-click deploy script (Docker Compose) cho bản on-premise. Support SLA rõ ràng</td>
+			</tr>
+			<tr>
+					<td>O2</td>
+					<td><strong>Single point of failure</strong> — Phase 1 không có HA cho phần lớn infra (1 Temporal node, 1 NATS node). NATS down → chatbot mất token streaming</td>
+					<td>Trung bình</td>
+					<td>Cao</td>
+					<td>Chấp nhận cho Phase 1 (on-premise demo). Ghi rõ trong SLA: &ldquo;best-effort, no HA&rdquo;. HA là Phase 2 SaaS yêu cầu</td>
+			</tr>
+			<tr>
+					<td>O3</td>
+					<td><strong>Temporal PostgreSQL single node</strong> — Temporal backend mất → mọi workflow đang chạy bị treo</td>
+					<td>Thấp</td>
+					<td>Rất cao</td>
+					<td>Backup PostgreSQL mỗi giờ. Recovery procedure trong runbook</td>
+			</tr>
+			<tr>
+					<td>O4</td>
+					<td><strong>Observability setup phức tạp</strong> — Fluent Bit → Loki → Grafana → Prometheus → Jaeger. Nếu scrape config sai → không có metrics → mù khi debug production</td>
+					<td>Trung bình</td>
+					<td>Cao</td>
+					<td>Grafana dashboard template sẵn có. Smoke test: 1 request qua toàn hệ thống, verify trace xuất hiện trong Jaeger và log xuất hiện trong Loki</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="ma-trận-rủi-ro">Ma trận rủi ro<a class="anchor" href="#ma-tr%e1%ba%adn-r%e1%bb%a7i-ro">#</a></h2>
+<pre tabindex="0"><code>Impact
+  │
+  │  Rất cao │         Q1·Q7           T1·T4·T5·Q2   Q3·Q4·Q8·O3
+  │     Cao  │   C1                T2·T6·O2·O4        T3
+  │  TB      │        C2·C4                   T5
+  │     Thấp │              C3                       C3
+  │          └──────────────────────────────────────────── Xác suất
+  │               Thấp          TB              Cao</code></pre><hr>
+<h2 id="tổng-hợp-ưu-tiên-xử-lý">Tổng hợp ưu tiên xử lý<a class="anchor" href="#t%e1%bb%95ng-h%e1%bb%a3p-%c6%b0u-ti%c3%aan-x%e1%bb%ad-l%c3%bd">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Ưu tiên</th>
+					<th>Rủi ro</th>
+					<th>Hành động ngay</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>🔴 Bắt buộc</td>
+					<td>T1 — Sprint 0 infra</td>
+					<td>Allocate full Sprint 0, không merge feature</td>
+			</tr>
+			<tr>
+					<td>🔴 Bắt buộc</td>
+					<td>Q1 — Tenant isolation</td>
+					<td>Repository pattern + DoD test isolation</td>
+			</tr>
+			<tr>
+					<td>🔴 Bắt buộc</td>
+					<td>Q7 — JWT propagation</td>
+					<td>Validate tập trung tại Traefik, không distribute</td>
+			</tr>
+			<tr>
+					<td>🟠 Cao</td>
+					<td>T3 — Chưa chọn search provider</td>
+					<td>Quyết định trước Sprint 2</td>
+			</tr>
+			<tr>
+					<td>🟠 Cao</td>
+					<td>T2 — Temporal Signal spike</td>
+					<td>Spike 1 ngày Sprint 0</td>
+			</tr>
+			<tr>
+					<td>🟠 Cao</td>
+					<td>Q2 — Task queue nhầm</td>
+					<td>Constant config + integration test</td>
+			</tr>
+			<tr>
+					<td>🟠 Cao</td>
+					<td>Q3 — Pending document stuck</td>
+					<td>Cron cleanup + UI status</td>
+			</tr>
+			<tr>
+					<td>🟡 Trung bình</td>
+					<td>T4 — Dependency chain</td>
+					<td>Mock contract từ sớm</td>
+			</tr>
+			<tr>
+					<td>🟡 Trung bình</td>
+					<td>O1 — Operator burden</td>
+					<td>Runbook + one-click deploy</td>
+			</tr>
+			<tr>
+					<td>🟡 Trung bình</td>
+					<td>O4 — Observability setup</td>
+					<td>Template dashboard sẵn</td>
+			</tr>
+			<tr>
+					<td>🟢 Theo dõi</td>
+					<td>C1 — Gemini cost</td>
+					<td>Hard cap + alert</td>
+			</tr>
+			<tr>
+					<td>🟢 Theo dõi</td>
+					<td>Q5 — NATS replay</td>
+					<td>Idempotent INSERT</td>
+			</tr>
+	</tbody>
+</table>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#tổng-quan-phase-1">Tổng quan Phase 1</a></li>
+    <li><a href="#-rủi-ro-về-thời-gian">⏱️ Rủi ro về thời gian</a></li>
+    <li><a href="#-rủi-ro-về-chi-phí">💰 Rủi ro về chi phí</a></li>
+    <li><a href="#-rủi-ro-về-chất-lượng">🎯 Rủi ro về chất lượng</a></li>
+    <li><a href="#-rủi-ro-về-vận-hành-on-premise">🏗️ Rủi ro về vận hành (On-Premise)</a></li>
+    <li><a href="#ma-trận-rủi-ro">Ma trận rủi ro</a></li>
+    <li><a href="#tổng-hợp-ưu-tiên-xử-lý">Tổng hợp ưu tiên xử lý</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

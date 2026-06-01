@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="vi" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=40059&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Search — Component Design# Tech stack: Go (Gin) · 3rd-party Search Provider
+Search domain là proxy layer thuần túy. Việc index và cập nhật dữ liệu do hệ thống 3rd-party tự xử lý — search-service chỉ nhận query và forward.
+Kiến trúc tổng quan# flowchart TD Client[&#34;🖥️ Browser (React)&#34;] subgraph api_layer[&#34;API Layer&#34;] SearchSvc[&#34;search-service\nGo · Gin\n· Forward query\n· Tenant-scoped&#34;] end subgraph provider_layer[&#34;3rd-party Search Provider&#34;] Provider[&#34;Elasticsearch / Algolia\nMeilisearch / Typesense\n· Tự index · Tự cập nhật&#34;] end Client --&gt;|&#34;GET /api/search?q=...&#34;| SearchSvc SearchSvc --&gt;|&#34;Forward query\ntenant_id filter&#34;| Provider Provider --&gt;|&#34;Results &#43; highlight&#34;| SearchSvc Luồng tìm kiếm# Browser └─► GET /api/search?q=hợp&#43;đồng&amp;type=document&amp;from=2026-01-01 │ └─► search-service └─► Forward → 3rd-party Provider query: { q, filters: &#34;tenant_id = {id}&#34;, limit, cursor } └─► Trả về results &#43; highlight snippet Components# search-service (Go · Gin)# Proxy layer thuần — stateless, không tự build search engine, không tự index
+">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:40059/search/">
+	<meta property="og:site_name" content="AI SaaS Documentation">
+	<meta property="og:title" content="AI SaaS Documentation">
+	<meta property="og:description" content="Search — Component Design# Tech stack: Go (Gin) · 3rd-party Search Provider
+Search domain là proxy layer thuần túy. Việc index và cập nhật dữ liệu do hệ thống 3rd-party tự xử lý — search-service chỉ nhận query và forward.
+Kiến trúc tổng quan# flowchart TD Client[&#34;🖥️ Browser (React)&#34;] subgraph api_layer[&#34;API Layer&#34;] SearchSvc[&#34;search-service\nGo · Gin\n· Forward query\n· Tenant-scoped&#34;] end subgraph provider_layer[&#34;3rd-party Search Provider&#34;] Provider[&#34;Elasticsearch / Algolia\nMeilisearch / Typesense\n· Tự index · Tự cập nhật&#34;] end Client --&gt;|&#34;GET /api/search?q=...&#34;| SearchSvc SearchSvc --&gt;|&#34;Forward query\ntenant_id filter&#34;| Provider Provider --&gt;|&#34;Results &#43; highlight&#34;| SearchSvc Luồng tìm kiếm# Browser └─► GET /api/search?q=hợp&#43;đồng&amp;type=document&amp;from=2026-01-01 │ └─► search-service └─► Forward → 3rd-party Provider query: { q, filters: &#34;tenant_id = {id}&#34;, limit, cursor } └─► Trả về results &#43; highlight snippet Components# search-service (Go · Gin)# Proxy layer thuần — stateless, không tự build search engine, không tự index">
+	<meta property="og:locale" content="vi">
+	<meta property="og:type" content="article">
+
+
+	<meta itemprop="name" content="AI SaaS Documentation">
+	<meta itemprop="description" content="Search — Component Design# Tech stack: Go (Gin) · 3rd-party Search Provider
+Search domain là proxy layer thuần túy. Việc index và cập nhật dữ liệu do hệ thống 3rd-party tự xử lý — search-service chỉ nhận query và forward.
+Kiến trúc tổng quan# flowchart TD Client[&#34;🖥️ Browser (React)&#34;] subgraph api_layer[&#34;API Layer&#34;] SearchSvc[&#34;search-service\nGo · Gin\n· Forward query\n· Tenant-scoped&#34;] end subgraph provider_layer[&#34;3rd-party Search Provider&#34;] Provider[&#34;Elasticsearch / Algolia\nMeilisearch / Typesense\n· Tự index · Tự cập nhật&#34;] end Client --&gt;|&#34;GET /api/search?q=...&#34;| SearchSvc SearchSvc --&gt;|&#34;Forward query\ntenant_id filter&#34;| Provider Provider --&gt;|&#34;Results &#43; highlight&#34;| SearchSvc Luồng tìm kiếm# Browser └─► GET /api/search?q=hợp&#43;đồng&amp;type=document&amp;from=2026-01-01 │ └─► search-service └─► Forward → 3rd-party Provider query: { q, filters: &#34;tenant_id = {id}&#34;, limit, cursor } └─► Trả về results &#43; highlight snippet Components# search-service (Go · Gin)# Proxy layer thuần — stateless, không tự build search engine, không tự index">
+	<meta itemprop="wordCount" content="340">
+
+<title>Search • AI SaaS Documentation</title>
+<link rel="icon" href="/favicon.png" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:40059/search/">
+<link rel="stylesheet" href="/book.min.98c83e4c8e1c8661368bcb29bbaf4dcc9d31b8164f76aae322d82d86a9750c65.css" integrity="sha256-mMg&#43;TI4chmE2i8spu69NzJ0xuBZPdqrjItgthql1DGU=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.ebd6c2bc64c35d00f5748be0be63a8b1744664a3ff852b10135afda5e9ac4ccf.js" integrity="sha256-69bCvGTDXQD1dIvgvmOosXRGZKP/hSsQE1r9pemsTM8=" crossorigin="anonymous"></script>
+
+  
+</head>
+<body dir="ltr" class="book-kind-page book-type-page">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<h2 class="book-brand">
+  <a class="flex align-center" href="/"><span>AI SaaS Documentation</span>
+  </a>
+</h2>
+
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>Search</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#kiến-trúc-tổng-quan">Kiến trúc tổng quan</a></li>
+    <li><a href="#luồng-tìm-kiếm">Luồng tìm kiếm</a></li>
+    <li><a href="#components">Components</a>
+      <ul>
+        <li><a href="#search-service-go--gin">search-service (Go · Gin)</a></li>
+      </ul>
+    </li>
+    <li><a href="#tenant-isolation">Tenant isolation</a></li>
+    <li><a href="#non-functional-targets">Non-functional targets</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="search--component-design">Search — Component Design<a class="anchor" href="#search--component-design">#</a></h1>
+<p><strong>Tech stack:</strong> Go (Gin) · 3rd-party Search Provider</p>
+<blockquote class='book-hint '>
+<p>Search domain là <strong>proxy layer thuần túy</strong>. Việc index và cập nhật dữ liệu do hệ thống 3rd-party tự xử lý — search-service chỉ nhận query và forward.</p>
+</blockquote><hr>
+<h2 id="kiến-trúc-tổng-quan">Kiến trúc tổng quan<a class="anchor" href="#ki%e1%ba%bfn-tr%c3%bac-t%e1%bb%95ng-quan">#</a></h2>
+<pre class="mermaid">flowchart TD
+    Client[&#34;🖥️ Browser (React)&#34;]
+
+    subgraph api_layer[&#34;API Layer&#34;]
+        SearchSvc[&#34;search-service\nGo · Gin\n· Forward query\n· Tenant-scoped&#34;]
+    end
+
+    subgraph provider_layer[&#34;3rd-party Search Provider&#34;]
+        Provider[&#34;Elasticsearch / Algolia\nMeilisearch / Typesense\n· Tự index · Tự cập nhật&#34;]
+    end
+
+    Client --&gt;|&#34;GET /api/search?q=...&#34;| SearchSvc
+    SearchSvc --&gt;|&#34;Forward query\ntenant_id filter&#34;| Provider
+    Provider --&gt;|&#34;Results + highlight&#34;| SearchSvc</pre><script src="/mermaid.min.js"></script><script>mermaid.initialize({"flowchart":{"useMaxWidth":true},"theme":"default"})</script><hr>
+<h2 id="luồng-tìm-kiếm">Luồng tìm kiếm<a class="anchor" href="#lu%e1%bb%93ng-t%c3%acm-ki%e1%ba%bfm">#</a></h2>
+<pre tabindex="0"><code>Browser
+  └─► GET /api/search?q=hợp+đồng&amp;type=document&amp;from=2026-01-01
+          │
+          └─► search-service
+                  └─► Forward → 3rd-party Provider
+                          query: { q, filters: &#34;tenant_id = {id}&#34;, limit, cursor }
+                          └─► Trả về results + highlight snippet</code></pre><hr>
+<h2 id="components">Components<a class="anchor" href="#components">#</a></h2>
+<h3 id="search-service-go--gin">search-service (Go · Gin)<a class="anchor" href="#search-service-go--gin">#</a></h3>
+<blockquote class='book-hint '>
+<p>Proxy layer thuần — stateless, không tự build search engine, không tự index</p>
+</blockquote><ul>
+<li>Validate JWT, extract <code>tenant_id</code> — inject vào mọi query sang provider</li>
+<li>Forward query đến 3rd-party provider qua Search Provider Adapter</li>
+<li>Chuẩn hóa response trả về client (normalize schema, bỏ field nội bộ)</li>
+<li>Không giữ search data, không có worker, không có workflow</li>
+</ul>
+<p><strong>Endpoints:</strong></p>
+<table>
+	<thead>
+			<tr>
+					<th>Method</th>
+					<th>Path</th>
+					<th>Mô tả</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>GET</code></td>
+					<td><code>/api/search</code></td>
+					<td>Tìm kiếm full-text, forward sang provider</td>
+			</tr>
+			<tr>
+					<td><code>GET</code></td>
+					<td><code>/api/search/suggest</code></td>
+					<td>Autocomplete, forward sang provider</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>Query params <code>/api/search</code>:</strong></p>
+<pre tabindex="0"><code>q           (bắt buộc) từ khóa tìm kiếm
+type        (tùy chọn) document | all
+from        (tùy chọn) ISO 8601
+to          (tùy chọn) ISO 8601
+cursor      (tùy chọn) pagination cursor
+limit       (max 50, default 20)</code></pre><p><strong>Response:</strong></p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-json" data-lang="json"><span style="display:flex;"><span>{
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;results&#34;</span>: [
+</span></span><span style="display:flex;"><span>    {
+</span></span><span style="display:flex;"><span>      <span style="color:#f92672">&#34;doc_id&#34;</span>: <span style="color:#e6db74">&#34;uuid&#34;</span>,
+</span></span><span style="display:flex;"><span>      <span style="color:#f92672">&#34;title&#34;</span>: <span style="color:#e6db74">&#34;Hợp đồng dịch vụ 2026&#34;</span>,
+</span></span><span style="display:flex;"><span>      <span style="color:#f92672">&#34;snippet&#34;</span>: <span style="color:#e6db74">&#34;...điều khoản &lt;mark&gt;hợp đồng&lt;/mark&gt; có hiệu lực...&#34;</span>,
+</span></span><span style="display:flex;"><span>      <span style="color:#f92672">&#34;score&#34;</span>: <span style="color:#ae81ff">1.25</span>,
+</span></span><span style="display:flex;"><span>      <span style="color:#f92672">&#34;type&#34;</span>: <span style="color:#e6db74">&#34;document&#34;</span>,
+</span></span><span style="display:flex;"><span>      <span style="color:#f92672">&#34;created_at&#34;</span>: <span style="color:#e6db74">&#34;2026-05-01T00:00:00Z&#34;</span>
+</span></span><span style="display:flex;"><span>    }
+</span></span><span style="display:flex;"><span>  ],
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;next_cursor&#34;</span>: <span style="color:#e6db74">&#34;base64cursor&#34;</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">&#34;total_hint&#34;</span>: <span style="color:#ae81ff">42</span>
+</span></span><span style="display:flex;"><span>}</span></span></code></pre></div><p><strong>Search Provider Adapter:</strong></p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-go" data-lang="go"><span style="display:flex;"><span><span style="color:#66d9ef">type</span> <span style="color:#a6e22e">SearchProvider</span> <span style="color:#66d9ef">interface</span> {
+</span></span><span style="display:flex;"><span>    <span style="color:#a6e22e">Query</span>(<span style="color:#a6e22e">ctx</span> <span style="color:#a6e22e">context</span>.<span style="color:#a6e22e">Context</span>, <span style="color:#a6e22e">req</span> <span style="color:#a6e22e">SearchRequest</span>) (<span style="color:#a6e22e">SearchResponse</span>, <span style="color:#66d9ef">error</span>)
+</span></span><span style="display:flex;"><span>    <span style="color:#a6e22e">Suggest</span>(<span style="color:#a6e22e">ctx</span> <span style="color:#a6e22e">context</span>.<span style="color:#a6e22e">Context</span>, <span style="color:#a6e22e">tenantID</span>, <span style="color:#a6e22e">prefix</span> <span style="color:#66d9ef">string</span>) ([]<span style="color:#66d9ef">string</span>, <span style="color:#66d9ef">error</span>)
+</span></span><span style="display:flex;"><span>}
+</span></span><span style="display:flex;"><span><span style="color:#75715e">// Triển khai: ElasticsearchProvider, AlgoliaProvider, MeilisearchProvider</span></span></span></code></pre></div><hr>
+<h2 id="tenant-isolation">Tenant isolation<a class="anchor" href="#tenant-isolation">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Layer</th>
+					<th>Cơ chế</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>search-service</td>
+					<td>JWT → <code>tenant_id</code> inject vào mọi query forward sang provider</td>
+			</tr>
+			<tr>
+					<td>3rd-party provider</td>
+					<td>Filter <code>tenant_id</code> bắt buộc trong mọi request (Algolia: facetFilter, ES: query filter)</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="non-functional-targets">Non-functional targets<a class="anchor" href="#non-functional-targets">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Metric</th>
+					<th>Target</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Search latency (p95)</td>
+					<td>≤ 500ms</td>
+			</tr>
+			<tr>
+					<td>Throughput</td>
+					<td>50 concurrent requests / instance</td>
+			</tr>
+	</tbody>
+</table>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#kiến-trúc-tổng-quan">Kiến trúc tổng quan</a></li>
+    <li><a href="#luồng-tìm-kiếm">Luồng tìm kiếm</a></li>
+    <li><a href="#components">Components</a>
+      <ul>
+        <li><a href="#search-service-go--gin">search-service (Go · Gin)</a></li>
+      </ul>
+    </li>
+    <li><a href="#tenant-isolation">Tenant isolation</a></li>
+    <li><a href="#non-functional-targets">Non-functional targets</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

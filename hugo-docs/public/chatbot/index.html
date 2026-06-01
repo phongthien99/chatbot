@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="vi" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=40059&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Chatbot — Component Design# Tech stack: Go (Gin), Temporal, NATS JetStream, Centrifugo, Gemini API, ClickHouse
+Kiến trúc tổng quan# flowchart TD Client[&#34;🖥️ Browser\n(React)&#34;] subgraph api_layer[&#34;API Layer&#34;] ChatbotSvc[&#34;chatbot-service\nGin REST API · Stateless&#34;] end subgraph workflow_layer[&#34;Workflow Layer&#34;] Temporal[&#34;Temporal\nDurable Workflow Engine\n· PostgreSQL backend\n· Raft consensus&#34;] end subgraph worker_layer[&#34;Worker Layer&#34;] Worker[&#34;worker\nTemporal Activity Worker\n· LLM streaming\n· Heartbeat&#34;] WorkerSync[&#34;worker-sync-chat\nNATS Consumer\n· Token delivery\n· Persistence&#34;] end subgraph messaging_layer[&#34;Messaging Layer&#34;] NATS[&#34;NATS JetStream\nMessage Broker\n· Shard routing\n· Durable consumer&#34;] end subgraph realtime_layer[&#34;Realtime Layer&#34;] Centrifugo[&#34;Centrifugo\nWebSocket Server\n· Channel-per-chat\n· JWT authorization&#34;] end subgraph llm_layer[&#34;LLM Layer&#34;] Gemini[&#34;Gemini API\nStreaming inference&#34;] end subgraph storage_layer[&#34;Storage Layer&#34;] ClickHouse[(&#34;ClickHouse\nColumnar Analytics DB&#34;)] end Client --&gt;|&#34;POST /api/chats\nHTTP REST&#34;| ChatbotSvc Client &lt;--&gt;|&#34;WebSocket &#43; JWT&#34;| Centrifugo ChatbotSvc --&gt;|&#34;StartWorkflow\ngRPC&#34;| Temporal ChatbotSvc --&gt;|&#34;INSERT user message&#34;| ClickHouse Temporal --&gt;|&#34;Dispatch StreamLLMActivity&#34;| Worker Worker --&gt;|&#34;SendMessageStream\nHTTPS&#34;| Gemini Worker --&gt;|&#34;Publish chat.tokens.{shard}.{id}&#34;| NATS NATS --&gt;|&#34;Deliver\nFNV hash routing&#34;| WorkerSync WorkerSync --&gt;|&#34;HTTP Publish\nchat:{chatID}&#34;| Centrifugo WorkerSync --&gt;|&#34;Batch INSERT\non completion&#34;| ClickHouse Luồng xử lý chính# 1. Gửi tin nhắn (Happy path)# Browser │ ├─► POST /api/chats/{id}/messages ← chatbot-service nhận request │ │ │ ├─► INSERT user message → ClickHouse ← lưu ngay, không chờ LLM │ └─► StartWorkflow → Temporal ← kick off durable workflow │ │ Temporal dispatch StreamLLMActivity │ │ │ └─► worker gọi Gemini streaming │ │ │ └─► mỗi token → Publish NATS: chat.tokens.{shard}.{chatID} │ │ NATS deliver (FNV hash routing) → worker-sync-chat │ │ │ ├─► HTTP Publish → Centrifugo channel: chat:{chatID} │ └─► (khi stream kết thúc) Batch INSERT → ClickHouse │ └─◄ WebSocket push token → Browser render realtime2. Kết nối WebSocket# Browser subscribe channel chat:{chatID} trước khi gửi message, dùng JWT để authorize với Centrifugo. Token stream từ Centrifugo đến Browser không đi qua chatbot-service.
+">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:40059/chatbot/">
+	<meta property="og:site_name" content="AI SaaS Documentation">
+	<meta property="og:title" content="AI SaaS Documentation">
+	<meta property="og:description" content="Chatbot — Component Design# Tech stack: Go (Gin), Temporal, NATS JetStream, Centrifugo, Gemini API, ClickHouse
+Kiến trúc tổng quan# flowchart TD Client[&#34;🖥️ Browser\n(React)&#34;] subgraph api_layer[&#34;API Layer&#34;] ChatbotSvc[&#34;chatbot-service\nGin REST API · Stateless&#34;] end subgraph workflow_layer[&#34;Workflow Layer&#34;] Temporal[&#34;Temporal\nDurable Workflow Engine\n· PostgreSQL backend\n· Raft consensus&#34;] end subgraph worker_layer[&#34;Worker Layer&#34;] Worker[&#34;worker\nTemporal Activity Worker\n· LLM streaming\n· Heartbeat&#34;] WorkerSync[&#34;worker-sync-chat\nNATS Consumer\n· Token delivery\n· Persistence&#34;] end subgraph messaging_layer[&#34;Messaging Layer&#34;] NATS[&#34;NATS JetStream\nMessage Broker\n· Shard routing\n· Durable consumer&#34;] end subgraph realtime_layer[&#34;Realtime Layer&#34;] Centrifugo[&#34;Centrifugo\nWebSocket Server\n· Channel-per-chat\n· JWT authorization&#34;] end subgraph llm_layer[&#34;LLM Layer&#34;] Gemini[&#34;Gemini API\nStreaming inference&#34;] end subgraph storage_layer[&#34;Storage Layer&#34;] ClickHouse[(&#34;ClickHouse\nColumnar Analytics DB&#34;)] end Client --&gt;|&#34;POST /api/chats\nHTTP REST&#34;| ChatbotSvc Client &lt;--&gt;|&#34;WebSocket &#43; JWT&#34;| Centrifugo ChatbotSvc --&gt;|&#34;StartWorkflow\ngRPC&#34;| Temporal ChatbotSvc --&gt;|&#34;INSERT user message&#34;| ClickHouse Temporal --&gt;|&#34;Dispatch StreamLLMActivity&#34;| Worker Worker --&gt;|&#34;SendMessageStream\nHTTPS&#34;| Gemini Worker --&gt;|&#34;Publish chat.tokens.{shard}.{id}&#34;| NATS NATS --&gt;|&#34;Deliver\nFNV hash routing&#34;| WorkerSync WorkerSync --&gt;|&#34;HTTP Publish\nchat:{chatID}&#34;| Centrifugo WorkerSync --&gt;|&#34;Batch INSERT\non completion&#34;| ClickHouse Luồng xử lý chính# 1. Gửi tin nhắn (Happy path)# Browser │ ├─► POST /api/chats/{id}/messages ← chatbot-service nhận request │ │ │ ├─► INSERT user message → ClickHouse ← lưu ngay, không chờ LLM │ └─► StartWorkflow → Temporal ← kick off durable workflow │ │ Temporal dispatch StreamLLMActivity │ │ │ └─► worker gọi Gemini streaming │ │ │ └─► mỗi token → Publish NATS: chat.tokens.{shard}.{chatID} │ │ NATS deliver (FNV hash routing) → worker-sync-chat │ │ │ ├─► HTTP Publish → Centrifugo channel: chat:{chatID} │ └─► (khi stream kết thúc) Batch INSERT → ClickHouse │ └─◄ WebSocket push token → Browser render realtime2. Kết nối WebSocket# Browser subscribe channel chat:{chatID} trước khi gửi message, dùng JWT để authorize với Centrifugo. Token stream từ Centrifugo đến Browser không đi qua chatbot-service.">
+	<meta property="og:locale" content="vi">
+	<meta property="og:type" content="article">
+
+
+	<meta itemprop="name" content="AI SaaS Documentation">
+	<meta itemprop="description" content="Chatbot — Component Design# Tech stack: Go (Gin), Temporal, NATS JetStream, Centrifugo, Gemini API, ClickHouse
+Kiến trúc tổng quan# flowchart TD Client[&#34;🖥️ Browser\n(React)&#34;] subgraph api_layer[&#34;API Layer&#34;] ChatbotSvc[&#34;chatbot-service\nGin REST API · Stateless&#34;] end subgraph workflow_layer[&#34;Workflow Layer&#34;] Temporal[&#34;Temporal\nDurable Workflow Engine\n· PostgreSQL backend\n· Raft consensus&#34;] end subgraph worker_layer[&#34;Worker Layer&#34;] Worker[&#34;worker\nTemporal Activity Worker\n· LLM streaming\n· Heartbeat&#34;] WorkerSync[&#34;worker-sync-chat\nNATS Consumer\n· Token delivery\n· Persistence&#34;] end subgraph messaging_layer[&#34;Messaging Layer&#34;] NATS[&#34;NATS JetStream\nMessage Broker\n· Shard routing\n· Durable consumer&#34;] end subgraph realtime_layer[&#34;Realtime Layer&#34;] Centrifugo[&#34;Centrifugo\nWebSocket Server\n· Channel-per-chat\n· JWT authorization&#34;] end subgraph llm_layer[&#34;LLM Layer&#34;] Gemini[&#34;Gemini API\nStreaming inference&#34;] end subgraph storage_layer[&#34;Storage Layer&#34;] ClickHouse[(&#34;ClickHouse\nColumnar Analytics DB&#34;)] end Client --&gt;|&#34;POST /api/chats\nHTTP REST&#34;| ChatbotSvc Client &lt;--&gt;|&#34;WebSocket &#43; JWT&#34;| Centrifugo ChatbotSvc --&gt;|&#34;StartWorkflow\ngRPC&#34;| Temporal ChatbotSvc --&gt;|&#34;INSERT user message&#34;| ClickHouse Temporal --&gt;|&#34;Dispatch StreamLLMActivity&#34;| Worker Worker --&gt;|&#34;SendMessageStream\nHTTPS&#34;| Gemini Worker --&gt;|&#34;Publish chat.tokens.{shard}.{id}&#34;| NATS NATS --&gt;|&#34;Deliver\nFNV hash routing&#34;| WorkerSync WorkerSync --&gt;|&#34;HTTP Publish\nchat:{chatID}&#34;| Centrifugo WorkerSync --&gt;|&#34;Batch INSERT\non completion&#34;| ClickHouse Luồng xử lý chính# 1. Gửi tin nhắn (Happy path)# Browser │ ├─► POST /api/chats/{id}/messages ← chatbot-service nhận request │ │ │ ├─► INSERT user message → ClickHouse ← lưu ngay, không chờ LLM │ └─► StartWorkflow → Temporal ← kick off durable workflow │ │ Temporal dispatch StreamLLMActivity │ │ │ └─► worker gọi Gemini streaming │ │ │ └─► mỗi token → Publish NATS: chat.tokens.{shard}.{chatID} │ │ NATS deliver (FNV hash routing) → worker-sync-chat │ │ │ ├─► HTTP Publish → Centrifugo channel: chat:{chatID} │ └─► (khi stream kết thúc) Batch INSERT → ClickHouse │ └─◄ WebSocket push token → Browser render realtime2. Kết nối WebSocket# Browser subscribe channel chat:{chatID} trước khi gửi message, dùng JWT để authorize với Centrifugo. Token stream từ Centrifugo đến Browser không đi qua chatbot-service.">
+	<meta itemprop="wordCount" content="995">
+
+<title>Chatbot • AI SaaS Documentation</title>
+<link rel="icon" href="/favicon.png" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:40059/chatbot/">
+<link rel="stylesheet" href="/book.min.98c83e4c8e1c8661368bcb29bbaf4dcc9d31b8164f76aae322d82d86a9750c65.css" integrity="sha256-mMg&#43;TI4chmE2i8spu69NzJ0xuBZPdqrjItgthql1DGU=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.ebd6c2bc64c35d00f5748be0be63a8b1744664a3ff852b10135afda5e9ac4ccf.js" integrity="sha256-69bCvGTDXQD1dIvgvmOosXRGZKP/hSsQE1r9pemsTM8=" crossorigin="anonymous"></script>
+
+  
+</head>
+<body dir="ltr" class="book-kind-page book-type-page">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<h2 class="book-brand">
+  <a class="flex align-center" href="/"><span>AI SaaS Documentation</span>
+  </a>
+</h2>
+
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>Chatbot</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#kiến-trúc-tổng-quan">Kiến trúc tổng quan</a></li>
+    <li><a href="#luồng-xử-lý-chính">Luồng xử lý chính</a>
+      <ul>
+        <li><a href="#1-gửi-tin-nhắn-happy-path">1. Gửi tin nhắn (Happy path)</a></li>
+        <li><a href="#2-kết-nối-websocket">2. Kết nối WebSocket</a></li>
+      </ul>
+    </li>
+    <li><a href="#components">Components</a>
+      <ul>
+        <li><a href="#chatbot-service">chatbot-service</a></li>
+        <li><a href="#temporal-workflow">Temporal Workflow</a></li>
+        <li><a href="#worker-temporal-activity-worker">worker (Temporal Activity Worker)</a></li>
+        <li><a href="#worker-sync-chat-nats-consumer">worker-sync-chat (NATS Consumer)</a></li>
+        <li><a href="#nats-jetstream">NATS JetStream</a></li>
+        <li><a href="#centrifugo">Centrifugo</a></li>
+        <li><a href="#clickhouse">ClickHouse</a></li>
+      </ul>
+    </li>
+    <li><a href="#thiết-kế-quan-trọng">Thiết kế quan trọng</a>
+      <ul>
+        <li><a href="#tại-sao-temporal">Tại sao Temporal?</a></li>
+        <li><a href="#tại-sao-nats-thay-vì-gọi-centrifugo-trực-tiếp-từ-worker">Tại sao NATS thay vì gọi Centrifugo trực tiếp từ worker?</a></li>
+        <li><a href="#tại-sao-shard-routing-bằng-fnv-hash">Tại sao shard routing bằng FNV hash?</a></li>
+        <li><a href="#tenant-isolation">Tenant isolation</a></li>
+      </ul>
+    </li>
+    <li><a href="#non-functional-targets">Non-functional targets</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="chatbot--component-design">Chatbot — Component Design<a class="anchor" href="#chatbot--component-design">#</a></h1>
+<p><strong>Tech stack:</strong> Go (Gin), Temporal, NATS JetStream, Centrifugo, Gemini API, ClickHouse</p>
+<hr>
+<h2 id="kiến-trúc-tổng-quan">Kiến trúc tổng quan<a class="anchor" href="#ki%e1%ba%bfn-tr%c3%bac-t%e1%bb%95ng-quan">#</a></h2>
+<pre class="mermaid">flowchart TD
+    Client[&#34;🖥️ Browser\n(React)&#34;]
+
+    subgraph api_layer[&#34;API Layer&#34;]
+        ChatbotSvc[&#34;chatbot-service\nGin REST API · Stateless&#34;]
+    end
+
+    subgraph workflow_layer[&#34;Workflow Layer&#34;]
+        Temporal[&#34;Temporal\nDurable Workflow Engine\n· PostgreSQL backend\n· Raft consensus&#34;]
+    end
+
+    subgraph worker_layer[&#34;Worker Layer&#34;]
+        Worker[&#34;worker\nTemporal Activity Worker\n· LLM streaming\n· Heartbeat&#34;]
+        WorkerSync[&#34;worker-sync-chat\nNATS Consumer\n· Token delivery\n· Persistence&#34;]
+    end
+
+    subgraph messaging_layer[&#34;Messaging Layer&#34;]
+        NATS[&#34;NATS JetStream\nMessage Broker\n· Shard routing\n· Durable consumer&#34;]
+    end
+
+    subgraph realtime_layer[&#34;Realtime Layer&#34;]
+        Centrifugo[&#34;Centrifugo\nWebSocket Server\n· Channel-per-chat\n· JWT authorization&#34;]
+    end
+
+    subgraph llm_layer[&#34;LLM Layer&#34;]
+        Gemini[&#34;Gemini API\nStreaming inference&#34;]
+    end
+
+    subgraph storage_layer[&#34;Storage Layer&#34;]
+        ClickHouse[(&#34;ClickHouse\nColumnar Analytics DB&#34;)]
+    end
+
+    Client --&gt;|&#34;POST /api/chats\nHTTP REST&#34;| ChatbotSvc
+    Client &lt;--&gt;|&#34;WebSocket + JWT&#34;| Centrifugo
+
+    ChatbotSvc --&gt;|&#34;StartWorkflow\ngRPC&#34;| Temporal
+    ChatbotSvc --&gt;|&#34;INSERT user message&#34;| ClickHouse
+
+    Temporal --&gt;|&#34;Dispatch StreamLLMActivity&#34;| Worker
+
+    Worker --&gt;|&#34;SendMessageStream\nHTTPS&#34;| Gemini
+    Worker --&gt;|&#34;Publish chat.tokens.{shard}.{id}&#34;| NATS
+
+    NATS --&gt;|&#34;Deliver\nFNV hash routing&#34;| WorkerSync
+
+    WorkerSync --&gt;|&#34;HTTP Publish\nchat:{chatID}&#34;| Centrifugo
+    WorkerSync --&gt;|&#34;Batch INSERT\non completion&#34;| ClickHouse</pre><script src="/mermaid.min.js"></script><script>mermaid.initialize({"flowchart":{"useMaxWidth":true},"theme":"default"})</script><hr>
+<h2 id="luồng-xử-lý-chính">Luồng xử lý chính<a class="anchor" href="#lu%e1%bb%93ng-x%e1%bb%ad-l%c3%bd-ch%c3%adnh">#</a></h2>
+<h3 id="1-gửi-tin-nhắn-happy-path">1. Gửi tin nhắn (Happy path)<a class="anchor" href="#1-g%e1%bb%adi-tin-nh%e1%ba%afn-happy-path">#</a></h3>
+<pre tabindex="0"><code>Browser
+  │
+  ├─► POST /api/chats/{id}/messages          ← chatbot-service nhận request
+  │       │
+  │       ├─► INSERT user message → ClickHouse   ← lưu ngay, không chờ LLM
+  │       └─► StartWorkflow → Temporal            ← kick off durable workflow
+  │
+  │   Temporal dispatch StreamLLMActivity
+  │       │
+  │       └─► worker gọi Gemini streaming
+  │               │
+  │               └─► mỗi token → Publish NATS: chat.tokens.{shard}.{chatID}
+  │
+  │   NATS deliver (FNV hash routing) → worker-sync-chat
+  │       │
+  │       ├─► HTTP Publish → Centrifugo channel: chat:{chatID}
+  │       └─► (khi stream kết thúc) Batch INSERT → ClickHouse
+  │
+  └─◄ WebSocket push token → Browser render realtime</code></pre><h3 id="2-kết-nối-websocket">2. Kết nối WebSocket<a class="anchor" href="#2-k%e1%ba%bft-n%e1%bb%91i-websocket">#</a></h3>
+<p>Browser subscribe channel <code>chat:{chatID}</code> trước khi gửi message, dùng JWT để authorize với Centrifugo. Token stream từ Centrifugo đến Browser không đi qua chatbot-service.</p>
+<hr>
+<h2 id="components">Components<a class="anchor" href="#components">#</a></h2>
+<h3 id="chatbot-service">chatbot-service<a class="anchor" href="#chatbot-service">#</a></h3>
+<blockquote class='book-hint '>
+<p>API gateway của chatbot domain — stateless, không giữ state conversation</p>
+</blockquote><ul>
+<li>Nhận HTTP request từ browser, validate JWT tenant/user</li>
+<li>Ghi user message vào ClickHouse ngay lập tức (không chờ LLM)</li>
+<li>Khởi động Temporal workflow qua gRPC <code>StartWorkflow</code></li>
+<li>Trả về <code>chatID</code> + Centrifugo channel token để browser kết nối WebSocket</li>
+<li>Không tham gia vào luồng streaming token</li>
+</ul>
+<p><strong>Endpoint chính:</strong></p>
+<table>
+	<thead>
+			<tr>
+					<th>Method</th>
+					<th>Path</th>
+					<th>Mô tả</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>POST</code></td>
+					<td><code>/api/chats</code></td>
+					<td>Tạo chat session mới</td>
+			</tr>
+			<tr>
+					<td><code>POST</code></td>
+					<td><code>/api/chats/{id}/messages</code></td>
+					<td>Gửi tin nhắn, bắt đầu stream</td>
+			</tr>
+			<tr>
+					<td><code>GET</code></td>
+					<td><code>/api/chats/{id}/history</code></td>
+					<td>Lấy lịch sử hội thoại</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h3 id="temporal-workflow">Temporal Workflow<a class="anchor" href="#temporal-workflow">#</a></h3>
+<blockquote class='book-hint '>
+<p>Đảm bảo LLM call không bị mất dù worker crash giữa chừng</p>
+</blockquote><ul>
+<li>Nhận <code>StartWorkflow</code> từ chatbot-service</li>
+<li>Dispatch <code>StreamLLMActivity</code> tới worker pool</li>
+<li>Tự động retry nếu activity timeout hoặc worker restart</li>
+<li>Lưu state trên PostgreSQL với Raft consensus → không mất dữ liệu</li>
+</ul>
+<p><strong>Workflow definition:</strong></p>
+<pre tabindex="0"><code>ChatStreamWorkflow(chatID, userMessage, tenantID)
+  └─► StreamLLMActivity(chatID, userMessage)
+        ├─► Gọi Gemini API streaming
+        ├─► Heartbeat mỗi token (Temporal theo dõi liveness)
+        └─► Publish từng token → NATS</code></pre><hr>
+<h3 id="worker-temporal-activity-worker">worker (Temporal Activity Worker)<a class="anchor" href="#worker-temporal-activity-worker">#</a></h3>
+<blockquote class='book-hint '>
+<p>Thực thi LLM call, bridge giữa Temporal và NATS</p>
+</blockquote><ul>
+<li>Poll Temporal task queue để nhận <code>StreamLLMActivity</code></li>
+<li>Gọi Gemini API với chế độ streaming (<code>SendMessageStream</code>)</li>
+<li>Mỗi token nhận được → publish lên NATS subject <code>chat.tokens.{shard}.{chatID}</code></li>
+<li>Gửi Temporal heartbeat định kỳ để báo còn sống</li>
+<li>Nếu crash giữa chừng → Temporal tự dispatch lại activity sang worker khác</li>
+</ul>
+<p><strong>NATS subject pattern:</strong></p>
+<pre tabindex="0"><code>chat.tokens.{shard}.{chatID}
+  │           │        └─ UUID của chat session
+  │           └─ FNV hash của chatID % N_SHARDS
+  └─ prefix cố định</code></pre><hr>
+<h3 id="worker-sync-chat-nats-consumer">worker-sync-chat (NATS Consumer)<a class="anchor" href="#worker-sync-chat-nats-consumer">#</a></h3>
+<blockquote class='book-hint '>
+<p>Bridge giữa NATS và Centrifugo + ClickHouse</p>
+</blockquote><ul>
+<li>Durable consumer subscribe NATS JetStream, nhận token theo shard routing</li>
+<li>Mỗi token → HTTP Publish lên Centrifugo channel <code>chat:{chatID}</code></li>
+<li>Buffer token trong memory cho đến khi nhận signal <code>[DONE]</code></li>
+<li>Khi stream kết thúc → Batch INSERT toàn bộ assistant response vào ClickHouse</li>
+<li>Đảm bảo at-least-once delivery nhờ NATS JetStream ack mechanism</li>
+</ul>
+<p><strong>Shard routing (FNV hash):</strong></p>
+<pre tabindex="0"><code>shard = FNV32(chatID) % N_SHARDS</code></pre><p>Mỗi instance worker-sync-chat xử lý một tập shard cố định — tránh duplicate publish lên Centrifugo.</p>
+<hr>
+<h3 id="nats-jetstream">NATS JetStream<a class="anchor" href="#nats-jetstream">#</a></h3>
+<blockquote class='book-hint '>
+<p>Message broker trung gian giữa worker và worker-sync-chat</p>
+</blockquote><ul>
+<li>Stream <code>CHAT_TOKENS</code> với retention policy theo thời gian (TTL ngắn, ~5 phút)</li>
+<li>Subject wildcard: <code>chat.tokens.&gt;</code> — một stream, nhiều subject</li>
+<li>Durable consumer với <code>AckExplicit</code> — không mất token nếu worker-sync-chat restart</li>
+<li>Shard routing bằng FNV hash đảm bảo ordering per chat session</li>
+</ul>
+<hr>
+<h3 id="centrifugo">Centrifugo<a class="anchor" href="#centrifugo">#</a></h3>
+<blockquote class='book-hint '>
+<p>Realtime delivery tới browser qua WebSocket</p>
+</blockquote><ul>
+<li>Channel <code>chat:{chatID}</code> — một channel per session</li>
+<li>Browser authorize bằng JWT do chatbot-service cấp khi tạo session</li>
+<li>worker-sync-chat publish token qua Centrifugo HTTP API</li>
+<li>Hỗ trợ reconnect tự động — browser tự nối lại nếu mất kết nối</li>
+</ul>
+<hr>
+<h3 id="clickhouse">ClickHouse<a class="anchor" href="#clickhouse">#</a></h3>
+<blockquote class='book-hint '>
+<p>Lưu trữ toàn bộ lịch sử hội thoại</p>
+</blockquote><ul>
+<li>Columnar storage — tối ưu cho query analytics (usage, token count, latency)</li>
+<li>User message: INSERT ngay khi chatbot-service nhận request</li>
+<li>Assistant message: Batch INSERT sau khi stream hoàn tất (worker-sync-chat)</li>
+<li>Partition theo <code>tenant_id</code> + <code>created_date</code> — enforce tenant isolation ở storage layer</li>
+</ul>
+<p><strong>Schema chính:</strong></p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-sql" data-lang="sql"><span style="display:flex;"><span><span style="color:#66d9ef">CREATE</span> <span style="color:#66d9ef">TABLE</span> chat_messages (
+</span></span><span style="display:flex;"><span>    tenant_id   String,
+</span></span><span style="display:flex;"><span>    chat_id     UUID,
+</span></span><span style="display:flex;"><span>    message_id  UUID,
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">role</span>        Enum(<span style="color:#e6db74">&#39;user&#39;</span>, <span style="color:#e6db74">&#39;assistant&#39;</span>),
+</span></span><span style="display:flex;"><span>    content     String,
+</span></span><span style="display:flex;"><span>    token_count UInt32,
+</span></span><span style="display:flex;"><span>    latency_ms  UInt32,
+</span></span><span style="display:flex;"><span>    created_at  DateTime
+</span></span><span style="display:flex;"><span>) ENGINE <span style="color:#f92672">=</span> MergeTree()
+</span></span><span style="display:flex;"><span>PARTITION <span style="color:#66d9ef">BY</span> (tenant_id, toYYYYMMDD(created_at))
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">ORDER</span> <span style="color:#66d9ef">BY</span> (tenant_id, chat_id, created_at);</span></span></code></pre></div><hr>
+<h2 id="thiết-kế-quan-trọng">Thiết kế quan trọng<a class="anchor" href="#thi%e1%ba%bft-k%e1%ba%bf-quan-tr%e1%bb%8dng">#</a></h2>
+<h3 id="tại-sao-temporal">Tại sao Temporal?<a class="anchor" href="#t%e1%ba%a1i-sao-temporal">#</a></h3>
+<p>LLM streaming có thể mất nhiều giây. Nếu dùng HTTP call thông thường hoặc background goroutine:</p>
+<ul>
+<li>Worker crash → mất toàn bộ response, browser treo</li>
+<li>Không có cơ chế retry tự động</li>
+</ul>
+<p>Temporal giải quyết bằng durable execution: nếu worker crash, Temporal dispatch lại activity sang worker khác, browser tiếp tục nhận token.</p>
+<h3 id="tại-sao-nats-thay-vì-gọi-centrifugo-trực-tiếp-từ-worker">Tại sao NATS thay vì gọi Centrifugo trực tiếp từ worker?<a class="anchor" href="#t%e1%ba%a1i-sao-nats-thay-v%c3%ac-g%e1%bb%8di-centrifugo-tr%e1%bb%b1c-ti%e1%ba%bfp-t%e1%bb%ab-worker">#</a></h3>
+<p>Worker là Temporal Activity Worker — nếu gọi Centrifugo trực tiếp:</p>
+<ul>
+<li>Coupling chặt giữa LLM layer và realtime layer</li>
+<li>Khó scale worker độc lập</li>
+</ul>
+<p>NATS tách rời hai concern: <strong>LLM throughput</strong> (worker) vs <strong>realtime delivery</strong> (worker-sync-chat). Scale từng phần độc lập.</p>
+<h3 id="tại-sao-shard-routing-bằng-fnv-hash">Tại sao shard routing bằng FNV hash?<a class="anchor" href="#t%e1%ba%a1i-sao-shard-routing-b%e1%ba%b1ng-fnv-hash">#</a></h3>
+<p>Đảm bảo tất cả token của cùng một <code>chatID</code> đều được xử lý bởi cùng một instance worker-sync-chat → token đến Centrifugo theo đúng thứ tự, không bị out-of-order.</p>
+<h3 id="tenant-isolation">Tenant isolation<a class="anchor" href="#tenant-isolation">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Layer</th>
+					<th>Cơ chế</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>chatbot-service</td>
+					<td>Validate <code>tenant_id</code> từ JWT, inject vào mọi request</td>
+			</tr>
+			<tr>
+					<td>ClickHouse</td>
+					<td>Partition + filter bắt buộc theo <code>tenant_id</code></td>
+			</tr>
+			<tr>
+					<td>Centrifugo</td>
+					<td>Channel <code>chat:{chatID}</code> — chatID là UUID duy nhất, không đoán được</td>
+			</tr>
+			<tr>
+					<td>NATS</td>
+					<td>Subject <code>chat.tokens.{shard}.{chatID}</code> — chatID-scoped</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="non-functional-targets">Non-functional targets<a class="anchor" href="#non-functional-targets">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Metric</th>
+					<th>Target</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Time to first token</td>
+					<td>≤ 1s</td>
+			</tr>
+			<tr>
+					<td>End-to-end latency (full response)</td>
+					<td>≤ 3s</td>
+			</tr>
+			<tr>
+					<td>WebSocket reconnect</td>
+					<td>Transparent, ≤ 500ms</td>
+			</tr>
+			<tr>
+					<td>Throughput</td>
+					<td>200 concurrent streams / instance</td>
+			</tr>
+			<tr>
+					<td>Message durability</td>
+					<td>At-least-once (NATS JetStream ack)</td>
+			</tr>
+	</tbody>
+</table>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#kiến-trúc-tổng-quan">Kiến trúc tổng quan</a></li>
+    <li><a href="#luồng-xử-lý-chính">Luồng xử lý chính</a>
+      <ul>
+        <li><a href="#1-gửi-tin-nhắn-happy-path">1. Gửi tin nhắn (Happy path)</a></li>
+        <li><a href="#2-kết-nối-websocket">2. Kết nối WebSocket</a></li>
+      </ul>
+    </li>
+    <li><a href="#components">Components</a>
+      <ul>
+        <li><a href="#chatbot-service">chatbot-service</a></li>
+        <li><a href="#temporal-workflow">Temporal Workflow</a></li>
+        <li><a href="#worker-temporal-activity-worker">worker (Temporal Activity Worker)</a></li>
+        <li><a href="#worker-sync-chat-nats-consumer">worker-sync-chat (NATS Consumer)</a></li>
+        <li><a href="#nats-jetstream">NATS JetStream</a></li>
+        <li><a href="#centrifugo">Centrifugo</a></li>
+        <li><a href="#clickhouse">ClickHouse</a></li>
+      </ul>
+    </li>
+    <li><a href="#thiết-kế-quan-trọng">Thiết kế quan trọng</a>
+      <ul>
+        <li><a href="#tại-sao-temporal">Tại sao Temporal?</a></li>
+        <li><a href="#tại-sao-nats-thay-vì-gọi-centrifugo-trực-tiếp-từ-worker">Tại sao NATS thay vì gọi Centrifugo trực tiếp từ worker?</a></li>
+        <li><a href="#tại-sao-shard-routing-bằng-fnv-hash">Tại sao shard routing bằng FNV hash?</a></li>
+        <li><a href="#tenant-isolation">Tenant isolation</a></li>
+      </ul>
+    </li>
+    <li><a href="#non-functional-targets">Non-functional targets</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

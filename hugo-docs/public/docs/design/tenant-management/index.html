@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="vi" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1314&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Tenant Management — Component Design# Tech stack: Java · MongoDB
+Components# graph LR subgraph TenantMgmt[&#34;Tenant Management&#34;] TS[&#34;Tenant Service&#34;] ON[&#34;Onboarding Service&#34;] end ON --&gt;|tạo tenant| TS Tenant Service# Quản lý vòng đời và thông tin của từng tenant
+Tạo, cập nhật, xóa tenant Lưu thông tin tenant (tên, domain, cài đặt) Quản lý trạng thái tenant (active / suspended / deleted) Cung cấp API tra cứu tenant cho các service khác Quản lý cấu hình riêng của từng tenant Onboarding Service# Điều phối quá trình khởi tạo khi có tenant mới
+">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:1314/docs/design/tenant-management/">
+	<meta property="og:site_name" content="AI SaaS Documentation">
+	<meta property="og:title" content="AI SaaS Documentation">
+	<meta property="og:description" content="Tenant Management — Component Design# Tech stack: Java · MongoDB
+Components# graph LR subgraph TenantMgmt[&#34;Tenant Management&#34;] TS[&#34;Tenant Service&#34;] ON[&#34;Onboarding Service&#34;] end ON --&gt;|tạo tenant| TS Tenant Service# Quản lý vòng đời và thông tin của từng tenant
+Tạo, cập nhật, xóa tenant Lưu thông tin tenant (tên, domain, cài đặt) Quản lý trạng thái tenant (active / suspended / deleted) Cung cấp API tra cứu tenant cho các service khác Quản lý cấu hình riêng của từng tenant Onboarding Service# Điều phối quá trình khởi tạo khi có tenant mới">
+	<meta property="og:locale" content="vi">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+
+
+	<meta itemprop="name" content="AI SaaS Documentation">
+	<meta itemprop="description" content="Tenant Management — Component Design# Tech stack: Java · MongoDB
+Components# graph LR subgraph TenantMgmt[&#34;Tenant Management&#34;] TS[&#34;Tenant Service&#34;] ON[&#34;Onboarding Service&#34;] end ON --&gt;|tạo tenant| TS Tenant Service# Quản lý vòng đời và thông tin của từng tenant
+Tạo, cập nhật, xóa tenant Lưu thông tin tenant (tên, domain, cài đặt) Quản lý trạng thái tenant (active / suspended / deleted) Cung cấp API tra cứu tenant cho các service khác Quản lý cấu hình riêng của từng tenant Onboarding Service# Điều phối quá trình khởi tạo khi có tenant mới">
+	<meta itemprop="wordCount" content="138">
+
+<title>Tenant Management • AI SaaS Documentation</title>
+<link rel="icon" href="/favicon.png" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:1314/docs/design/tenant-management/">
+<link rel="stylesheet" href="/book.min.98c83e4c8e1c8661368bcb29bbaf4dcc9d31b8164f76aae322d82d86a9750c65.css" integrity="sha256-mMg&#43;TI4chmE2i8spu69NzJ0xuBZPdqrjItgthql1DGU=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.2a5aa5b4c8587f0eebc1bb7e3b139a03d1dea56d9bd31c195f2667433cdcf3af.js" integrity="sha256-KlqltMhYfw7rwbt&#43;OxOaA9HepW2b0xwZXyZnQzzc868=" crossorigin="anonymous"></script>
+
+  
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<h2 class="book-brand">
+  <a class="flex align-center" href="/"><span>AI SaaS Documentation</span>
+  </a>
+</h2>
+
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Overview</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/overview/domain-architecture/" class="">
+      Domain Architecture</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Thiết kế</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/admin/" class="">
+      Admin</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/audit-log/" class="">
+      Audit Log</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/chatbot/" class="">
+      Chatbot</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/identity-access/" class="">
+      Identity Access</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/knowledge-management/" class="">
+      Knowledge Management</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/notification/" class="">
+      Notification</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/observability/" class="">
+      Observability</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/search/" class="">
+      Search</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/tenant-management/" class="active">
+      Tenant Management</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Kế hoạch</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/agile-charter/" class="">
+      Agile Charter</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/product-roadmap/" class="">
+      Product Roadmap</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/release-plan/" class="">
+      Release Plan</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/risk-register/" class="">
+      Risk Register</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/sprint-plan/" class="">
+      Sprint Plan</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/" class="">
+      Phase 1</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/overview/" class="">
+      Overview</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/risk/" class="">
+      Risk</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/sprint-plan/" class="">
+      Sprint Plan</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>Tenant Management</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#components">Components</a></li>
+    <li><a href="#tenant-service">Tenant Service</a></li>
+    <li><a href="#onboarding-service">Onboarding Service</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="tenant-management--component-design">Tenant Management — Component Design<a class="anchor" href="#tenant-management--component-design">#</a></h1>
+<p><strong>Tech stack:</strong> Java · MongoDB</p>
+<hr>
+<h2 id="components">Components<a class="anchor" href="#components">#</a></h2>
+<pre class="mermaid">graph LR
+    subgraph TenantMgmt[&#34;Tenant Management&#34;]
+        TS[&#34;Tenant Service&#34;]
+        ON[&#34;Onboarding Service&#34;]
+    end
+
+    ON --&gt;|tạo tenant| TS</pre><script src="/mermaid.min.js"></script><script>mermaid.initialize({"flowchart":{"useMaxWidth":true},"theme":"default"})</script><hr>
+<h2 id="tenant-service">Tenant Service<a class="anchor" href="#tenant-service">#</a></h2>
+<blockquote class='book-hint '>
+<p>Quản lý vòng đời và thông tin của từng tenant</p>
+</blockquote><ul>
+<li>Tạo, cập nhật, xóa tenant</li>
+<li>Lưu thông tin tenant (tên, domain, cài đặt)</li>
+<li>Quản lý trạng thái tenant (active / suspended / deleted)</li>
+<li>Cung cấp API tra cứu tenant cho các service khác</li>
+<li>Quản lý cấu hình riêng của từng tenant</li>
+</ul>
+<hr>
+<h2 id="onboarding-service">Onboarding Service<a class="anchor" href="#onboarding-service">#</a></h2>
+<blockquote class='book-hint '>
+<p>Điều phối quá trình khởi tạo khi có tenant mới</p>
+</blockquote><ul>
+<li>Tiếp nhận yêu cầu đăng ký tenant mới</li>
+<li>Phối hợp các domain khác để cấp phát tài nguyên ban đầu (IAM, Billing, Subscription)</li>
+<li>Chạy các bước setup theo thứ tự (provisioning workflow)</li>
+<li>Theo dõi tiến trình onboarding đến khi hoàn tất</li>
+<li>Thông báo kết quả onboarding cho tenant</li>
+</ul>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/docs/design/search/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>Search</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/docs/planning/agile-charter/" class="flex align-center">
+        <span>Agile Charter</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#components">Components</a></li>
+    <li><a href="#tenant-service">Tenant Service</a></li>
+    <li><a href="#onboarding-service">Onboarding Service</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

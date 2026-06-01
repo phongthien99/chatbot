@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="vi" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=40059&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Phase 1 — Sprint Plan (Revised)# Đánh giá lại từ component docs chi tiết. Team: 3 BE · 3 FE · 2 QA · 2 BA
+Tổng quan# Sprint Tuần Mục tiêu Sprint 0 1–2 Toàn bộ shared infra sẵn sàng &#43; spikes rủi ro Sprint 1 3–4 IAM · Tenant · Chatbot Core Sprint 2 5–6 Knowledge Management · Search Sprint 3 7–8 Audit · Admin · Observability Sprint 4 9–10 Stabilization → ★ On-Premise v1.0 Sprint 0 — Infra &amp; Spikes (Tuần 1–2)# Mục tiêu: Mọi shared infra chạy được, developer code ngay từ Sprint 1 mà không bị block infra.
+">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:40059/phase1-sprint-plan/">
+	<meta property="og:site_name" content="AI SaaS Documentation">
+	<meta property="og:title" content="AI SaaS Documentation">
+	<meta property="og:description" content="Phase 1 — Sprint Plan (Revised)# Đánh giá lại từ component docs chi tiết. Team: 3 BE · 3 FE · 2 QA · 2 BA
+Tổng quan# Sprint Tuần Mục tiêu Sprint 0 1–2 Toàn bộ shared infra sẵn sàng &#43; spikes rủi ro Sprint 1 3–4 IAM · Tenant · Chatbot Core Sprint 2 5–6 Knowledge Management · Search Sprint 3 7–8 Audit · Admin · Observability Sprint 4 9–10 Stabilization → ★ On-Premise v1.0 Sprint 0 — Infra &amp; Spikes (Tuần 1–2)# Mục tiêu: Mọi shared infra chạy được, developer code ngay từ Sprint 1 mà không bị block infra.">
+	<meta property="og:locale" content="vi">
+	<meta property="og:type" content="article">
+
+
+	<meta itemprop="name" content="AI SaaS Documentation">
+	<meta itemprop="description" content="Phase 1 — Sprint Plan (Revised)# Đánh giá lại từ component docs chi tiết. Team: 3 BE · 3 FE · 2 QA · 2 BA
+Tổng quan# Sprint Tuần Mục tiêu Sprint 0 1–2 Toàn bộ shared infra sẵn sàng &#43; spikes rủi ro Sprint 1 3–4 IAM · Tenant · Chatbot Core Sprint 2 5–6 Knowledge Management · Search Sprint 3 7–8 Audit · Admin · Observability Sprint 4 9–10 Stabilization → ★ On-Premise v1.0 Sprint 0 — Infra &amp; Spikes (Tuần 1–2)# Mục tiêu: Mọi shared infra chạy được, developer code ngay từ Sprint 1 mà không bị block infra.">
+	<meta itemprop="wordCount" content="1584">
+
+<title>Phase1 Sprint Plan • AI SaaS Documentation</title>
+<link rel="icon" href="/favicon.png" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:40059/phase1-sprint-plan/">
+<link rel="stylesheet" href="/book.min.98c83e4c8e1c8661368bcb29bbaf4dcc9d31b8164f76aae322d82d86a9750c65.css" integrity="sha256-mMg&#43;TI4chmE2i8spu69NzJ0xuBZPdqrjItgthql1DGU=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.ebd6c2bc64c35d00f5748be0be63a8b1744664a3ff852b10135afda5e9ac4ccf.js" integrity="sha256-69bCvGTDXQD1dIvgvmOosXRGZKP/hSsQE1r9pemsTM8=" crossorigin="anonymous"></script>
+
+  
+</head>
+<body dir="ltr" class="book-kind-page book-type-page">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<h2 class="book-brand">
+  <a class="flex align-center" href="/"><span>AI SaaS Documentation</span>
+  </a>
+</h2>
+
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>Phase1 Sprint Plan</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#tổng-quan">Tổng quan</a></li>
+    <li><a href="#sprint-0--infra--spikes-tuần-12">Sprint 0 — Infra &amp; Spikes (Tuần 1–2)</a>
+      <ul>
+        <li><a href="#be--infra-setup">BE — Infra setup</a></li>
+        <li><a href="#fe--setup">FE — Setup</a></li>
+        <li><a href="#qa">QA</a></li>
+      </ul>
+    </li>
+    <li><a href="#sprint-1--iam--tenant--chatbot-core-tuần-34">Sprint 1 — IAM · Tenant · Chatbot Core (Tuần 3–4)</a>
+      <ul>
+        <li><a href="#3-be-tracks-song-song">3 BE tracks song song</a></li>
+        <li><a href="#fe">FE</a></li>
+        <li><a href="#qa-1">QA</a></li>
+      </ul>
+    </li>
+    <li><a href="#sprint-2--knowledge-management--search-tuần-56">Sprint 2 — Knowledge Management · Search (Tuần 5–6)</a>
+      <ul>
+        <li><a href="#3-be-tracks-song-song-1">3 BE tracks song song</a></li>
+        <li><a href="#fe-1">FE</a></li>
+        <li><a href="#qa-2">QA</a></li>
+      </ul>
+    </li>
+    <li><a href="#sprint-3--audit--admin--observability-tuần-78">Sprint 3 — Audit · Admin · Observability (Tuần 7–8)</a>
+      <ul>
+        <li><a href="#3-be-tracks-song-song-2">3 BE tracks song song</a></li>
+        <li><a href="#fe-2">FE</a></li>
+        <li><a href="#qa-3">QA</a></li>
+      </ul>
+    </li>
+    <li><a href="#sprint-4--stabilization---on-premise-v10-tuần-910">Sprint 4 — Stabilization → ★ On-Premise v1.0 (Tuần 9–10)</a>
+      <ul>
+        <li><a href="#tuần-9--bug-fix--security">Tuần 9 — Bug fix + Security</a></li>
+        <li><a href="#tuần-10--hardening--launch">Tuần 10 — Hardening + Launch</a></li>
+      </ul>
+    </li>
+    <li><a href="#dependency-giữa-các-sprint">Dependency giữa các sprint</a></li>
+    <li><a href="#fe-track-tổng-hợp">FE track tổng hợp</a></li>
+    <li><a href="#điều-chỉnh-so-với-plan-cũ">Điều chỉnh so với plan cũ</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="phase-1--sprint-plan-revised">Phase 1 — Sprint Plan (Revised)<a class="anchor" href="#phase-1--sprint-plan-revised">#</a></h1>
+<blockquote class='book-hint '>
+<p>Đánh giá lại từ component docs chi tiết. Team: <strong>3 BE · 3 FE · 2 QA · 2 BA</strong></p>
+</blockquote><hr>
+<h2 id="tổng-quan">Tổng quan<a class="anchor" href="#t%e1%bb%95ng-quan">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Sprint</th>
+					<th>Tuần</th>
+					<th>Mục tiêu</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Sprint 0</td>
+					<td>1–2</td>
+					<td>Toàn bộ shared infra sẵn sàng + spikes rủi ro</td>
+			</tr>
+			<tr>
+					<td>Sprint 1</td>
+					<td>3–4</td>
+					<td>IAM · Tenant · Chatbot Core</td>
+			</tr>
+			<tr>
+					<td>Sprint 2</td>
+					<td>5–6</td>
+					<td>Knowledge Management · Search</td>
+			</tr>
+			<tr>
+					<td>Sprint 3</td>
+					<td>7–8</td>
+					<td>Audit · Admin · Observability</td>
+			</tr>
+			<tr>
+					<td>Sprint 4</td>
+					<td>9–10</td>
+					<td>Stabilization → ★ On-Premise v1.0</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="sprint-0--infra--spikes-tuần-12">Sprint 0 — Infra &amp; Spikes (Tuần 1–2)<a class="anchor" href="#sprint-0--infra--spikes-tu%e1%ba%a7n-12">#</a></h2>
+<blockquote class='book-hint '>
+<p><strong>Mục tiêu:</strong> Mọi shared infra chạy được, developer code ngay từ Sprint 1 mà không bị block infra.</p>
+</blockquote><h3 id="be--infra-setup">BE — Infra setup<a class="anchor" href="#be--infra-setup">#</a></h3>
+<p><strong>Shared infra (Docker Compose cho local dev, cùng config cho on-premise):</strong></p>
+<table>
+	<thead>
+			<tr>
+					<th>Component</th>
+					<th>Mục đích</th>
+					<th>Ghi chú</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Keycloak</td>
+					<td>Auth, JWT issuer, RBAC</td>
+					<td>Config realm <code>saas</code>, client per service</td>
+			</tr>
+			<tr>
+					<td>Traefik</td>
+					<td>API Gateway, JWT middleware</td>
+					<td>Route → từng domain</td>
+			</tr>
+			<tr>
+					<td>Temporal + PostgreSQL</td>
+					<td>Workflow engine</td>
+					<td>PostgreSQL backend riêng cho Temporal</td>
+			</tr>
+			<tr>
+					<td>MongoDB</td>
+					<td>Metadata store</td>
+					<td>Mỗi domain dùng database riêng</td>
+			</tr>
+			<tr>
+					<td>ClickHouse</td>
+					<td>Analytics + Audit</td>
+					<td>Schema chatbot + audit từ đầu</td>
+			</tr>
+			<tr>
+					<td>MinIO</td>
+					<td>Object storage</td>
+					<td>Bucket per tenant, SSE-S3</td>
+			</tr>
+			<tr>
+					<td>NATS JetStream</td>
+					<td>Message broker</td>
+					<td>Stream <code>CHAT_TOKENS</code>, durable consumer</td>
+			</tr>
+			<tr>
+					<td>Centrifugo</td>
+					<td>WebSocket server</td>
+					<td>Channel convention: <code>chat:*</code>, <code>notifications:*</code></td>
+			</tr>
+			<tr>
+					<td>Redis</td>
+					<td>Session cache</td>
+					<td>IAM dùng</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>CI/CD:</strong></p>
+<ul>
+<li>Pipeline: lint → test → build → push image</li>
+<li>Monorepo structure: mỗi service là 1 module, shared Go packages tách riêng</li>
+</ul>
+<p><strong>Spikes (time-box, kết quả quyết định ngay Sprint 0):</strong></p>
+<table>
+	<thead>
+			<tr>
+					<th>Spike</th>
+					<th>Người làm</th>
+					<th>Time-box</th>
+					<th>Output</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Temporal Signal pattern</td>
+					<td>BE3</td>
+					<td>1 ngày</td>
+					<td>PoC <code>WaitForSignal</code> workflow chạy được → dùng cho Knowledge Management Sprint 2</td>
+			</tr>
+			<tr>
+					<td>Meilisearch query + tenant filter</td>
+					<td>BE2</td>
+					<td>1 ngày</td>
+					<td>PoC forward query với tenant_id filter → search trả kết quả đúng tenant</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>Decision gate cuối Sprint 0:</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Health check xanh toàn bộ 9 infra component</li>
+<li><input disabled="" type="checkbox"> Temporal Signal PoC pass → dùng cho Sprint 2</li>
+<li><input disabled="" type="checkbox"> Search provider <strong>chốt: Meilisearch</strong> (self-hosted, on-premise phù hợp)</li>
+<li><input disabled="" type="checkbox"> Docker Compose <code>up</code> chạy local dev trong &lt; 5 phút</li>
+</ul>
+<h3 id="fe--setup">FE — Setup<a class="anchor" href="#fe--setup">#</a></h3>
+<ul>
+<li>React project scaffold (Vite)</li>
+<li>Routing setup</li>
+<li>Keycloak JS adapter: login / logout / refresh token</li>
+<li>Axios interceptor tự đính JWT vào header</li>
+<li>Design system baseline (component library, theme)</li>
+</ul>
+<h3 id="qa">QA<a class="anchor" href="#qa">#</a></h3>
+<ul>
+<li>Viết test plan cho Sprint 1 (IAM + Tenant + Chatbot)</li>
+<li>Setup môi trường test tự động (Postman collection / k6)</li>
+</ul>
+<hr>
+<h2 id="sprint-1--iam--tenant--chatbot-core-tuần-34">Sprint 1 — IAM · Tenant · Chatbot Core (Tuần 3–4)<a class="anchor" href="#sprint-1--iam--tenant--chatbot-core-tu%e1%ba%a7n-34">#</a></h2>
+<blockquote class='book-hint '>
+<p><strong>Mục tiêu:</strong> User đăng nhập được, tenant tồn tại, chatbot gửi/nhận tin nhắn streaming.</p>
+</blockquote><h3 id="3-be-tracks-song-song">3 BE tracks song song<a class="anchor" href="#3-be-tracks-song-song">#</a></h3>
+<p><strong>Track BE1 — IAM</strong></p>
+<ul>
+<li><code>user-service</code>: profile, preference, sync Keycloak events</li>
+<li>Traefik JWT middleware: verify token, inject <code>tenant_id</code> + <code>user_id</code> vào header</li>
+<li>Test: login → JWT → gọi API có auth</li>
+</ul>
+<p><strong>Track BE2 — Tenant Management</strong></p>
+<ul>
+<li><code>tenant-service</code>: CRUD tenant, metadata</li>
+<li><code>onboarding-service</code>: provisioning khi tenant mới (tạo MinIO bucket, Keycloak client)</li>
+</ul>
+<p><strong>Track BE3 — Chatbot Core</strong></p>
+<ul>
+<li><code>chatbot-service</code>: <code>POST /api/chats</code>, <code>POST /api/chats/{id}/messages</code></li>
+<li>Temporal: <code>ChatStreamWorkflow</code> → <code>StreamLLMActivity</code></li>
+<li><code>worker</code>: Gemini API streaming → publish NATS <code>chat.tokens.{shard}.{chatID}</code></li>
+<li><code>worker-sync-chat</code>: NATS consumer → Centrifugo push + ClickHouse INSERT</li>
+</ul>
+<h3 id="fe">FE<a class="anchor" href="#fe">#</a></h3>
+<ul>
+<li>Login / logout UI</li>
+<li>Chat UI: tạo session, gửi tin nhắn</li>
+<li>Streaming token via Centrifugo WebSocket (render từng token)</li>
+<li>Tenant selector (nếu user thuộc nhiều tenant)</li>
+</ul>
+<h3 id="qa-1">QA<a class="anchor" href="#qa-1">#</a></h3>
+<ul>
+<li>IAM: đăng nhập, JWT hợp lệ, RBAC đúng role</li>
+<li>Tenant: tạo tenant → provisioning tự động</li>
+<li>Chatbot: gửi tin → nhận streaming response</li>
+<li>Isolation: user tenant A không truy cập được data tenant B</li>
+</ul>
+<p><strong>Definition of Done Sprint 1:</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> User đăng nhập bằng Keycloak, có JWT hợp lệ</li>
+<li><input disabled="" type="checkbox"> Tenant mới được provision (MinIO bucket tạo tự động)</li>
+<li><input disabled="" type="checkbox"> Chat streaming hiển thị token realtime trên browser</li>
+<li><input disabled="" type="checkbox"> Tenant isolation test pass (cross-tenant query bị chặn)</li>
+</ul>
+<hr>
+<h2 id="sprint-2--knowledge-management--search-tuần-56">Sprint 2 — Knowledge Management · Search (Tuần 5–6)<a class="anchor" href="#sprint-2--knowledge-management--search-tu%e1%ba%a7n-56">#</a></h2>
+<blockquote class='book-hint '>
+<p><strong>Mục tiêu:</strong> Upload tài liệu, xử lý async, tìm kiếm được.</p>
+</blockquote><h3 id="3-be-tracks-song-song-1">3 BE tracks song song<a class="anchor" href="#3-be-tracks-song-song-1">#</a></h3>
+<p><strong>Track BE1 — Knowledge Management</strong></p>
+<ul>
+<li><code>document-service</code>: upload-init (presigned URL), upload-complete, CRUD, download</li>
+<li><code>doc-worker</code> (Temporal):
+<ul>
+<li><code>DocumentUploadWorkflow</code> với <code>WaitForUploadSignal</code></li>
+<li>Activities: ExtractMetadata → ChunkText → EmbedChunks → FinalizeStatus</li>
+</ul>
+</li>
+<li>MinIO: stream upload, presigned URL, bucket per tenant</li>
+</ul>
+<p><strong>Track BE2 — Search</strong></p>
+<ul>
+<li><code>search-service</code>: proxy query → Meilisearch, inject <code>tenant_id</code> filter</li>
+<li><code>search-worker</code> (Temporal): <code>IndexDocumentWorkflow</code>
+<ul>
+<li><code>SubmitToProviderActivity</code> → Meilisearch</li>
+<li><code>PollIndexStatusActivity</code> (loop + heartbeat)</li>
+</ul>
+</li>
+<li><code>index_jobs</code> MongoDB: tracking trạng thái</li>
+</ul>
+<p><strong>Track BE3 — Integration + Cleanup từ Sprint 1</strong></p>
+<ul>
+<li>doc-worker → trigger <code>IndexDocumentWorkflow</code> (Search)</li>
+<li>doc-worker → <code>SyncChatbotActivity</code> (HTTP notify chatbot)</li>
+<li>Cron cleanup: document <code>pending</code> &gt; 1 giờ → set <code>failed</code></li>
+<li>Nếu Sprint 1 còn nợ Centrifugo integration: hoàn thành ở đây</li>
+</ul>
+<h3 id="fe-1">FE<a class="anchor" href="#fe-1">#</a></h3>
+<ul>
+<li>Document upload UI (progress bar, status polling)</li>
+<li>Document list: filter theo tags, status badge</li>
+<li>Search bar: gõ query → hiển thị results + highlight snippet</li>
+<li>Download document (presigned URL)</li>
+</ul>
+<h3 id="qa-2">QA<a class="anchor" href="#qa-2">#</a></h3>
+<ul>
+<li>Upload flow end-to-end: upload → processing → ready → searchable</li>
+<li>Search: query trả đúng tenant-scoped results</li>
+<li>Isolation: tenant A không search được doc của tenant B</li>
+<li>Pending cleanup: document bị orphan được cleanup sau 1 giờ</li>
+<li>Temporal workflow: test crash recovery (kill worker giữa chừng → workflow tiếp tục)</li>
+</ul>
+<p><strong>Definition of Done Sprint 2:</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Upload file → sau ≤ 60s status <code>ready</code></li>
+<li><input disabled="" type="checkbox"> Search trả kết quả có highlight trong ≤ 500ms</li>
+<li><input disabled="" type="checkbox"> Cross-tenant search isolation pass</li>
+<li><input disabled="" type="checkbox"> Temporal workflow resume đúng sau worker restart</li>
+</ul>
+<hr>
+<h2 id="sprint-3--audit--admin--observability-tuần-78">Sprint 3 — Audit · Admin · Observability (Tuần 7–8)<a class="anchor" href="#sprint-3--audit--admin--observability-tu%e1%ba%a7n-78">#</a></h2>
+<blockquote class='book-hint '>
+<p><strong>Mục tiêu:</strong> Operator có đủ công cụ để vận hành platform.</p>
+</blockquote><h3 id="3-be-tracks-song-song-2">3 BE tracks song song<a class="anchor" href="#3-be-tracks-song-song-2">#</a></h3>
+<p><strong>Track BE1 — Audit Trails</strong></p>
+<ul>
+<li><code>audit-middleware</code> (Traefik plugin): capture mọi request, HTTP POST → audit-service</li>
+<li><code>audit-service</code>: ingest API (buffer → batch INSERT ClickHouse), query API</li>
+<li>ClickHouse schema: partition theo <code>(tenant_id, created_date)</code></li>
+</ul>
+<p><strong>Track BE2 — Admin System</strong></p>
+<ul>
+<li><code>admin-portal-service</code>: dashboard tổng quan (tenant count, health)</li>
+<li><code>user-management-service</code>: lock/unlock/reset/impersonate user</li>
+<li><code>config-service</code>: global config, override per tenant</li>
+<li><code>feature-flag-service</code>: bật/tắt feature theo tenant/user/% rollout</li>
+</ul>
+<p><strong>Track BE3 — Observability</strong></p>
+<ul>
+<li>Fluent Bit: thu thập stdout logs, enrich <code>tenant_id</code>, push → Loki</li>
+<li>Prometheus: scrape config cho tất cả service</li>
+<li>Jaeger: OpenTelemetry trace export từ các service</li>
+<li>Grafana: dashboards (HTTP latency, error rate, Temporal workflow status, chat throughput)</li>
+<li>Alertmanager: alert rules (error rate &gt; 1%, p95 latency &gt; 1s, disk &gt; 80%)</li>
+</ul>
+<blockquote class='book-hint '>
+<p>⚠️ <strong>Rủi ro Sprint 3:</strong> Observability có 6 tool, config mỗi cái mất thời gian. Ưu tiên: Prometheus + Grafana trước (metrics), Loki (logs) sau, Jaeger cuối nếu cần.</p>
+</blockquote><h3 id="fe-2">FE<a class="anchor" href="#fe-2">#</a></h3>
+<ul>
+<li>Admin portal: dashboard tổng quan</li>
+<li>User management UI: list user, lock/unlock</li>
+<li>Feature flag UI: toggle per tenant</li>
+<li>Audit log viewer: filter theo tenant/user/time range</li>
+</ul>
+<h3 id="qa-3">QA<a class="anchor" href="#qa-3">#</a></h3>
+<ul>
+<li>Audit: mọi API call đều có record trong ClickHouse</li>
+<li>Admin: lock user → user không login được</li>
+<li>Observability smoke test: 1 request end-to-end → trace xuất hiện Jaeger, log xuất hiện Loki, metric tăng Grafana</li>
+<li>Alert: trigger alert rule → Alertmanager gửi thông báo</li>
+</ul>
+<p><strong>Definition of Done Sprint 3:</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Audit log có đủ mọi action từ Sprint 1–2</li>
+<li><input disabled="" type="checkbox"> Admin có thể lock/unlock user từ bất kỳ tenant nào</li>
+<li><input disabled="" type="checkbox"> Grafana dashboard hiển thị được metrics + logs + traces</li>
+<li><input disabled="" type="checkbox"> Alert rule hoạt động (test trigger)</li>
+</ul>
+<hr>
+<h2 id="sprint-4--stabilization---on-premise-v10-tuần-910">Sprint 4 — Stabilization → ★ On-Premise v1.0 (Tuần 9–10)<a class="anchor" href="#sprint-4--stabilization---on-premise-v10-tu%e1%ba%a7n-910">#</a></h2>
+<blockquote class='book-hint '>
+<p><strong>Mục tiêu:</strong> 0 critical bug · UAT pass · Security OK · Runbook sẵn sàng.</p>
+</blockquote><h3 id="tuần-9--bug-fix--security">Tuần 9 — Bug fix + Security<a class="anchor" href="#tu%e1%ba%a7n-9--bug-fix--security">#</a></h3>
+<ul>
+<li>UAT với stakeholder: chạy qua toàn bộ user flow</li>
+<li>Fix bug từ UAT (ưu tiên Critical + High)</li>
+<li>OWASP Top 10 scan: XSS, SQLi (NoSQL injection), broken auth, tenant isolation</li>
+<li>Load test: 50 concurrent users → p95 &lt; 1s cho các endpoint chính</li>
+<li>Pentest nhẹ: thử cross-tenant API call bằng tay</li>
+</ul>
+<h3 id="tuần-10--hardening--launch">Tuần 10 — Hardening + Launch<a class="anchor" href="#tu%e1%ba%a7n-10--hardening--launch">#</a></h3>
+<ul>
+<li>Runbook: khởi động, dừng, backup/restore từng component</li>
+<li>Docker Compose production config (resource limit, restart policy)</li>
+<li>Deployment guide cho on-premise customer</li>
+<li>Final smoke test trên môi trường production-like</li>
+<li>Go/No-Go meeting</li>
+</ul>
+<p><strong>Launch Criteria — On-Premise v1.0:</strong></p>
+<table>
+	<thead>
+			<tr>
+					<th>Criteria</th>
+					<th>Pass condition</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Critical bugs</td>
+					<td>0</td>
+			</tr>
+			<tr>
+					<td>UAT</td>
+					<td>10/10 flow pass</td>
+			</tr>
+			<tr>
+					<td>OWASP Top 10</td>
+					<td>0 High/Critical finding</td>
+			</tr>
+			<tr>
+					<td>Tenant isolation</td>
+					<td>100% test cases pass</td>
+			</tr>
+			<tr>
+					<td>Load test</td>
+					<td>p95 &lt; 1s với 50 concurrent users</td>
+			</tr>
+			<tr>
+					<td>Runbook</td>
+					<td>Đủ cho operator vận hành độc lập</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="dependency-giữa-các-sprint">Dependency giữa các sprint<a class="anchor" href="#dependency-gi%e1%bb%afa-c%c3%a1c-sprint">#</a></h2>
+<pre tabindex="0"><code>Sprint 0 (Infra)
+    │
+    ├── Temporal ──────────────────────► Sprint 1 (Chatbot worker)
+    │                                    Sprint 2 (doc-worker, search-worker)
+    │
+    ├── Keycloak + Traefik JWT ─────────► Sprint 1 (IAM, tất cả service)
+    │
+    ├── MinIO ──────────────────────────► Sprint 1 (Onboarding tạo bucket)
+    │                                    Sprint 2 (document-service upload)
+    │
+    ├── NATS + Centrifugo ──────────────► Sprint 1 (Chatbot streaming)
+    │
+    ├── Meilisearch ────────────────────► Sprint 2 (search-worker)
+    │
+    └── ClickHouse ─────────────────────► Sprint 1 (Chatbot), Sprint 3 (Audit)
+
+Sprint 1 (IAM + Tenant)
+    │
+    └── tenant-service API ─────────────► Sprint 2 (document-service cần tenant context)
+    └── Keycloak user exists ───────────► Sprint 2 (document ACL owner_id)
+
+Sprint 2 (Knowledge + Search)
+    │
+    └── IndexDocumentWorkflow ──────────► Sprint 2 (doc-worker trigger search)
+    └── SyncChatbotActivity ────────────► Sprint 2 (doc-worker notify chatbot)</code></pre><hr>
+<h2 id="fe-track-tổng-hợp">FE track tổng hợp<a class="anchor" href="#fe-track-t%e1%bb%95ng-h%e1%bb%a3p">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Sprint</th>
+					<th>FE deliverable</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Sprint 0</td>
+					<td>React scaffold · Keycloak auth flow · Design system</td>
+			</tr>
+			<tr>
+					<td>Sprint 1</td>
+					<td>Login/logout · Chat UI · Streaming WebSocket</td>
+			</tr>
+			<tr>
+					<td>Sprint 2</td>
+					<td>Upload UI · Document list · Search bar</td>
+			</tr>
+			<tr>
+					<td>Sprint 3</td>
+					<td>Admin portal · Audit log viewer · Feature flag UI</td>
+			</tr>
+			<tr>
+					<td>Sprint 4</td>
+					<td>Bug fix UI · UAT support</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="điều-chỉnh-so-với-plan-cũ">Điều chỉnh so với plan cũ<a class="anchor" href="#%c4%91i%e1%bb%81u-ch%e1%bb%89nh-so-v%e1%bb%9bi-plan-c%c5%a9">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Thay đổi</th>
+					<th>Lý do</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Sprint 0: bổ sung 7 infra còn thiếu (Temporal, MongoDB, ClickHouse, MinIO, NATS, Centrifugo, Redis)</td>
+					<td>Plan cũ chỉ có Keycloak + Traefik — không đủ cho Sprint 1</td>
+			</tr>
+			<tr>
+					<td>Sprint 0: thêm 2 spike (Temporal Signal, Meilisearch)</td>
+					<td>Rủi ro T2 + T3 từ phase1-risk.md — cần verify trước khi commit vào implementation</td>
+			</tr>
+			<tr>
+					<td>Sprint 0: chốt search provider = Meilisearch</td>
+					<td>Tránh rủi ro T3 — quyết định muộn block Sprint 2</td>
+			</tr>
+			<tr>
+					<td>Sprint 1: Chatbot fallback nếu streaming chưa xong</td>
+					<td>NATS + Centrifugo pipeline phức tạp — có plan B để không block demo</td>
+			</tr>
+			<tr>
+					<td>Sprint 2: bổ sung cron cleanup pending document</td>
+					<td>Rủi ro Q3 từ phase1-risk.md</td>
+			</tr>
+			<tr>
+					<td>Sprint 3: Observability ưu tiên Prometheus → Loki → Jaeger</td>
+					<td>Rủi ro O4 — 6 tool quá nhiều nếu không có ưu tiên</td>
+			</tr>
+			<tr>
+					<td>FE track hiển thị rõ mỗi sprint</td>
+					<td>Plan cũ không đề cập FE</td>
+			</tr>
+	</tbody>
+</table>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#tổng-quan">Tổng quan</a></li>
+    <li><a href="#sprint-0--infra--spikes-tuần-12">Sprint 0 — Infra &amp; Spikes (Tuần 1–2)</a>
+      <ul>
+        <li><a href="#be--infra-setup">BE — Infra setup</a></li>
+        <li><a href="#fe--setup">FE — Setup</a></li>
+        <li><a href="#qa">QA</a></li>
+      </ul>
+    </li>
+    <li><a href="#sprint-1--iam--tenant--chatbot-core-tuần-34">Sprint 1 — IAM · Tenant · Chatbot Core (Tuần 3–4)</a>
+      <ul>
+        <li><a href="#3-be-tracks-song-song">3 BE tracks song song</a></li>
+        <li><a href="#fe">FE</a></li>
+        <li><a href="#qa-1">QA</a></li>
+      </ul>
+    </li>
+    <li><a href="#sprint-2--knowledge-management--search-tuần-56">Sprint 2 — Knowledge Management · Search (Tuần 5–6)</a>
+      <ul>
+        <li><a href="#3-be-tracks-song-song-1">3 BE tracks song song</a></li>
+        <li><a href="#fe-1">FE</a></li>
+        <li><a href="#qa-2">QA</a></li>
+      </ul>
+    </li>
+    <li><a href="#sprint-3--audit--admin--observability-tuần-78">Sprint 3 — Audit · Admin · Observability (Tuần 7–8)</a>
+      <ul>
+        <li><a href="#3-be-tracks-song-song-2">3 BE tracks song song</a></li>
+        <li><a href="#fe-2">FE</a></li>
+        <li><a href="#qa-3">QA</a></li>
+      </ul>
+    </li>
+    <li><a href="#sprint-4--stabilization---on-premise-v10-tuần-910">Sprint 4 — Stabilization → ★ On-Premise v1.0 (Tuần 9–10)</a>
+      <ul>
+        <li><a href="#tuần-9--bug-fix--security">Tuần 9 — Bug fix + Security</a></li>
+        <li><a href="#tuần-10--hardening--launch">Tuần 10 — Hardening + Launch</a></li>
+      </ul>
+    </li>
+    <li><a href="#dependency-giữa-các-sprint">Dependency giữa các sprint</a></li>
+    <li><a href="#fe-track-tổng-hợp">FE track tổng hợp</a></li>
+    <li><a href="#điều-chỉnh-so-với-plan-cũ">Điều chỉnh so với plan cũ</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="vi" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=40059&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Phase 1 — Component Overview# Tổng hợp toàn bộ component của Phase 1 (On-Premise). Chi tiết từng domain xem tại doc riêng.
+Kiến trúc tổng thể# flowchart TD Client[&#34;🖥️ Browser (React)&#34;] subgraph gateway[&#34;API Gateway&#34;] Traefik[&#34;Traefik\n· JWT verify\n· Rate limit\n· audit-middleware&#34;] end subgraph iam[&#34;IAM Domain&#34;] Keycloak[&#34;Keycloak\n· Auth / RBAC\n· JWT issuer&#34;] UserSvc[&#34;user-service\nGo · MongoDB&#34;] end subgraph tenant[&#34;Tenant Management Domain&#34;] TenantSvc[&#34;tenant-service\nJava · MongoDB&#34;] OnboardSvc[&#34;onboarding-service\nJava · MongoDB&#34;] end subgraph chatbot[&#34;Chatbot Domain&#34;] ChatSvc[&#34;chatbot-service\nGo · Gin&#34;] ChatWorker[&#34;worker\nGo · Temporal&#34;] WorkerSync[&#34;worker-sync-chat\nGo · NATS Consumer&#34;] NATS[&#34;NATS JetStream&#34;] Centrifugo[&#34;Centrifugo\nWebSocket&#34;] Gemini[&#34;Gemini API&#34;] end subgraph knowledge[&#34;Knowledge Management Domain&#34;] DocSvc[&#34;document-service\nGo · Gin&#34;] DocWorker[&#34;doc-worker\nGo · Temporal&#34;] MinIO[&#34;MinIO\nObject Storage&#34;] end subgraph search[&#34;Search Domain&#34;] SearchSvc[&#34;search-service\nGo · Gin\n· Query proxy only&#34;] end subgraph admin[&#34;Admin Domain&#34;] AdminPortal[&#34;admin-portal-service\nNode.js&#34;] UserMgmt[&#34;user-management-service\nNode.js&#34;] ConfigSvc[&#34;config-service\nNode.js&#34;] FeatureFlag[&#34;feature-flag-service\nNode.js&#34;] end subgraph audit[&#34;Audit Log Domain&#34;] AuditSvc[&#34;audit-service\nGo · Gin&#34;] end subgraph observability[&#34;Observability&#34;] Jaeger[&#34;Jaeger\nTracing&#34;] Loki[&#34;Loki\nLogs&#34;] Prometheus[&#34;Prometheus\nMetrics&#34;] Grafana[&#34;Grafana&#34;] Alertmanager[&#34;Alertmanager&#34;] FluentBit[&#34;Fluent Bit&#34;] end subgraph shared_infra[&#34;Shared Infrastructure&#34;] Temporal[&#34;Temporal\nWorkflow Engine&#34;] MongoDB[(&#34;MongoDB&#34;)] ClickHouse[(&#34;ClickHouse&#34;)] Redis[(&#34;Redis\nSession Cache&#34;)] end Client &lt;--&gt;|HTTPS| Traefik Client &lt;--&gt;|WebSocket · JWT| Centrifugo Traefik --&gt; iam Traefik --&gt; tenant Traefik --&gt; chatbot Traefik --&gt; knowledge Traefik --&gt; search Traefik --&gt; admin Traefik --&gt;|audit event HTTP POST| AuditSvc Keycloak --&gt;|user events| UserSvc OnboardSvc --&gt; TenantSvc TenantSvc --&gt; IsolationSvc ChatSvc --&gt; Temporal ChatSvc --&gt; ClickHouse Temporal --&gt; ChatWorker ChatWorker --&gt; Gemini ChatWorker --&gt; NATS NATS --&gt; WorkerSync WorkerSync --&gt; Centrifugo WorkerSync --&gt; ClickHouse DocSvc --&gt; MinIO DocSvc --&gt; Temporal Temporal --&gt; DocWorker DocWorker --&gt; ChatSvc AuditSvc --&gt; ClickHouse AdminPortal --&gt; UserMgmt AdminPortal --&gt; ConfigSvc AdminPortal --&gt; FeatureFlag FluentBit --&gt; Loki Prometheus --&gt; Grafana Loki --&gt; Grafana Jaeger --&gt; Grafana Prometheus --&gt; Alertmanager Danh sách component theo domain# IAM — identity-access.md# Component Lang / Tech Vai trò Keycloak Keycloak Auth, JWT issuer, RBAC, SSO user-service Go · MongoDB Profile mở rộng, preference, sync Keycloak events Tenant Management — tenant-management.md# Component Lang / Tech Vai trò tenant-service Java · MongoDB CRUD tenant, lifecycle, metadata onboarding-service Java · MongoDB Provisioning workflow tự động khi có tenant mới Chatbot — chatbot.md# Component Lang / Tech Vai trò chatbot-service Go · Gin REST API, nhận message, trigger workflow worker Go · Temporal Gọi Gemini API streaming, publish token → NATS worker-sync-chat Go · NATS Consumer Nhận token từ NATS, push Centrifugo, batch INSERT ClickHouse NATS JetStream NATS Message broker, shard routing per chatID Centrifugo Centrifugo WebSocket server, realtime token delivery Gemini API External LLM streaming inference Knowledge Management — knowledge-management.md# Component Lang / Tech Vai trò document-service Go · Gin CRUD document, ACL, presigned URL, trigger workflow doc-worker Go · Temporal Extract text, normalize, sync chatbot MinIO MinIO Object storage, bucket per tenant Search — search.md# Component Lang / Tech Vai trò search-service Go · Gin Query proxy, forward sang 3rd-party provider, tenant-scoped Admin — admin.md# Component Lang / Tech Vai trò admin-portal-service Node.js Dashboard tổng quan, điều phối admin domain user-management-service Node.js Lock/unlock/reset/impersonate user cross-tenant config-service Node.js Global config, override per tenant feature-flag-service Node.js Bật/tắt feature theo tenant/user/% rollout Audit Log — audit-log.md# Component Lang / Tech Vai trò audit-middleware Traefik Plugin · Go Capture mọi request tại gateway, HTTP POST → audit-service audit-service Go · Gin Ingest API (in-memory buffer → batch INSERT), Query API Observability — observability.md# Component Tech Vai trò Fluent Bit Fluent Bit Thu thập stdout logs, enrich label, push → Loki Jaeger Jaeger Distributed tracing store &#43; UI Loki Grafana Loki Log aggregation, query bằng LogQL Prometheus Prometheus Metrics TSDB, alerting rules Grafana Grafana Unified dashboard (logs &#43; metrics &#43; traces) Alertmanager Prometheus Alert routing → Slack / PagerDuty / Email Shared Infrastructure# Resource Dùng bởi Ghi chú Traefik Tất cả domain API Gateway, JWT verify, rate limit, audit middleware Temporal Chatbot · Knowledge · Search Shared cluster, task queue riêng per domain MongoDB IAM · Tenant · Knowledge · Search Database per domain, không dùng chung collection ClickHouse Chatbot · Audit Columnar store cho analytics &#43; immutable audit log MinIO Knowledge Management Object storage, bucket per tenant NATS JetStream Chatbot Message broker streaming token LLM Centrifugo Chatbot WebSocket server, realtime token delivery Redis IAM Session cache Keycloak IAM &#43; tất cả service qua JWT Single source of truth cho auth Frontend# Layer Tech UI Framework React Tổng số component Phase 1# Loại Số lượng Application services 15 Infrastructure (self-hosted) 9 External API 1 (Gemini) Tổng 25 Dependency map (domain → domain)# Traefik ├── → tất cả domain (proxy) └── → Audit Service (middleware) Chatbot └── ← Knowledge Management (sync sau khi doc ready) Knowledge Management └── → Search (trigger index workflow) └── → Chatbot (sync knowledge base) Search ← Knowledge Management (nhận trigger) Admin └── → IAM (impersonate, lock user) └── → tất cả domain (config, feature flag) Observability └── ← tất cả service (metrics, logs, traces)">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:40059/phase1-overview/">
+	<meta property="og:site_name" content="AI SaaS Documentation">
+	<meta property="og:title" content="AI SaaS Documentation">
+	<meta property="og:description" content="Phase 1 — Component Overview# Tổng hợp toàn bộ component của Phase 1 (On-Premise). Chi tiết từng domain xem tại doc riêng.
+Kiến trúc tổng thể# flowchart TD Client[&#34;🖥️ Browser (React)&#34;] subgraph gateway[&#34;API Gateway&#34;] Traefik[&#34;Traefik\n· JWT verify\n· Rate limit\n· audit-middleware&#34;] end subgraph iam[&#34;IAM Domain&#34;] Keycloak[&#34;Keycloak\n· Auth / RBAC\n· JWT issuer&#34;] UserSvc[&#34;user-service\nGo · MongoDB&#34;] end subgraph tenant[&#34;Tenant Management Domain&#34;] TenantSvc[&#34;tenant-service\nJava · MongoDB&#34;] OnboardSvc[&#34;onboarding-service\nJava · MongoDB&#34;] end subgraph chatbot[&#34;Chatbot Domain&#34;] ChatSvc[&#34;chatbot-service\nGo · Gin&#34;] ChatWorker[&#34;worker\nGo · Temporal&#34;] WorkerSync[&#34;worker-sync-chat\nGo · NATS Consumer&#34;] NATS[&#34;NATS JetStream&#34;] Centrifugo[&#34;Centrifugo\nWebSocket&#34;] Gemini[&#34;Gemini API&#34;] end subgraph knowledge[&#34;Knowledge Management Domain&#34;] DocSvc[&#34;document-service\nGo · Gin&#34;] DocWorker[&#34;doc-worker\nGo · Temporal&#34;] MinIO[&#34;MinIO\nObject Storage&#34;] end subgraph search[&#34;Search Domain&#34;] SearchSvc[&#34;search-service\nGo · Gin\n· Query proxy only&#34;] end subgraph admin[&#34;Admin Domain&#34;] AdminPortal[&#34;admin-portal-service\nNode.js&#34;] UserMgmt[&#34;user-management-service\nNode.js&#34;] ConfigSvc[&#34;config-service\nNode.js&#34;] FeatureFlag[&#34;feature-flag-service\nNode.js&#34;] end subgraph audit[&#34;Audit Log Domain&#34;] AuditSvc[&#34;audit-service\nGo · Gin&#34;] end subgraph observability[&#34;Observability&#34;] Jaeger[&#34;Jaeger\nTracing&#34;] Loki[&#34;Loki\nLogs&#34;] Prometheus[&#34;Prometheus\nMetrics&#34;] Grafana[&#34;Grafana&#34;] Alertmanager[&#34;Alertmanager&#34;] FluentBit[&#34;Fluent Bit&#34;] end subgraph shared_infra[&#34;Shared Infrastructure&#34;] Temporal[&#34;Temporal\nWorkflow Engine&#34;] MongoDB[(&#34;MongoDB&#34;)] ClickHouse[(&#34;ClickHouse&#34;)] Redis[(&#34;Redis\nSession Cache&#34;)] end Client &lt;--&gt;|HTTPS| Traefik Client &lt;--&gt;|WebSocket · JWT| Centrifugo Traefik --&gt; iam Traefik --&gt; tenant Traefik --&gt; chatbot Traefik --&gt; knowledge Traefik --&gt; search Traefik --&gt; admin Traefik --&gt;|audit event HTTP POST| AuditSvc Keycloak --&gt;|user events| UserSvc OnboardSvc --&gt; TenantSvc TenantSvc --&gt; IsolationSvc ChatSvc --&gt; Temporal ChatSvc --&gt; ClickHouse Temporal --&gt; ChatWorker ChatWorker --&gt; Gemini ChatWorker --&gt; NATS NATS --&gt; WorkerSync WorkerSync --&gt; Centrifugo WorkerSync --&gt; ClickHouse DocSvc --&gt; MinIO DocSvc --&gt; Temporal Temporal --&gt; DocWorker DocWorker --&gt; ChatSvc AuditSvc --&gt; ClickHouse AdminPortal --&gt; UserMgmt AdminPortal --&gt; ConfigSvc AdminPortal --&gt; FeatureFlag FluentBit --&gt; Loki Prometheus --&gt; Grafana Loki --&gt; Grafana Jaeger --&gt; Grafana Prometheus --&gt; Alertmanager Danh sách component theo domain# IAM — identity-access.md# Component Lang / Tech Vai trò Keycloak Keycloak Auth, JWT issuer, RBAC, SSO user-service Go · MongoDB Profile mở rộng, preference, sync Keycloak events Tenant Management — tenant-management.md# Component Lang / Tech Vai trò tenant-service Java · MongoDB CRUD tenant, lifecycle, metadata onboarding-service Java · MongoDB Provisioning workflow tự động khi có tenant mới Chatbot — chatbot.md# Component Lang / Tech Vai trò chatbot-service Go · Gin REST API, nhận message, trigger workflow worker Go · Temporal Gọi Gemini API streaming, publish token → NATS worker-sync-chat Go · NATS Consumer Nhận token từ NATS, push Centrifugo, batch INSERT ClickHouse NATS JetStream NATS Message broker, shard routing per chatID Centrifugo Centrifugo WebSocket server, realtime token delivery Gemini API External LLM streaming inference Knowledge Management — knowledge-management.md# Component Lang / Tech Vai trò document-service Go · Gin CRUD document, ACL, presigned URL, trigger workflow doc-worker Go · Temporal Extract text, normalize, sync chatbot MinIO MinIO Object storage, bucket per tenant Search — search.md# Component Lang / Tech Vai trò search-service Go · Gin Query proxy, forward sang 3rd-party provider, tenant-scoped Admin — admin.md# Component Lang / Tech Vai trò admin-portal-service Node.js Dashboard tổng quan, điều phối admin domain user-management-service Node.js Lock/unlock/reset/impersonate user cross-tenant config-service Node.js Global config, override per tenant feature-flag-service Node.js Bật/tắt feature theo tenant/user/% rollout Audit Log — audit-log.md# Component Lang / Tech Vai trò audit-middleware Traefik Plugin · Go Capture mọi request tại gateway, HTTP POST → audit-service audit-service Go · Gin Ingest API (in-memory buffer → batch INSERT), Query API Observability — observability.md# Component Tech Vai trò Fluent Bit Fluent Bit Thu thập stdout logs, enrich label, push → Loki Jaeger Jaeger Distributed tracing store &#43; UI Loki Grafana Loki Log aggregation, query bằng LogQL Prometheus Prometheus Metrics TSDB, alerting rules Grafana Grafana Unified dashboard (logs &#43; metrics &#43; traces) Alertmanager Prometheus Alert routing → Slack / PagerDuty / Email Shared Infrastructure# Resource Dùng bởi Ghi chú Traefik Tất cả domain API Gateway, JWT verify, rate limit, audit middleware Temporal Chatbot · Knowledge · Search Shared cluster, task queue riêng per domain MongoDB IAM · Tenant · Knowledge · Search Database per domain, không dùng chung collection ClickHouse Chatbot · Audit Columnar store cho analytics &#43; immutable audit log MinIO Knowledge Management Object storage, bucket per tenant NATS JetStream Chatbot Message broker streaming token LLM Centrifugo Chatbot WebSocket server, realtime token delivery Redis IAM Session cache Keycloak IAM &#43; tất cả service qua JWT Single source of truth cho auth Frontend# Layer Tech UI Framework React Tổng số component Phase 1# Loại Số lượng Application services 15 Infrastructure (self-hosted) 9 External API 1 (Gemini) Tổng 25 Dependency map (domain → domain)# Traefik ├── → tất cả domain (proxy) └── → Audit Service (middleware) Chatbot └── ← Knowledge Management (sync sau khi doc ready) Knowledge Management └── → Search (trigger index workflow) └── → Chatbot (sync knowledge base) Search ← Knowledge Management (nhận trigger) Admin └── → IAM (impersonate, lock user) └── → tất cả domain (config, feature flag) Observability └── ← tất cả service (metrics, logs, traces)">
+	<meta property="og:locale" content="vi">
+	<meta property="og:type" content="article">
+
+
+	<meta itemprop="name" content="AI SaaS Documentation">
+	<meta itemprop="description" content="Phase 1 — Component Overview# Tổng hợp toàn bộ component của Phase 1 (On-Premise). Chi tiết từng domain xem tại doc riêng.
+Kiến trúc tổng thể# flowchart TD Client[&#34;🖥️ Browser (React)&#34;] subgraph gateway[&#34;API Gateway&#34;] Traefik[&#34;Traefik\n· JWT verify\n· Rate limit\n· audit-middleware&#34;] end subgraph iam[&#34;IAM Domain&#34;] Keycloak[&#34;Keycloak\n· Auth / RBAC\n· JWT issuer&#34;] UserSvc[&#34;user-service\nGo · MongoDB&#34;] end subgraph tenant[&#34;Tenant Management Domain&#34;] TenantSvc[&#34;tenant-service\nJava · MongoDB&#34;] OnboardSvc[&#34;onboarding-service\nJava · MongoDB&#34;] end subgraph chatbot[&#34;Chatbot Domain&#34;] ChatSvc[&#34;chatbot-service\nGo · Gin&#34;] ChatWorker[&#34;worker\nGo · Temporal&#34;] WorkerSync[&#34;worker-sync-chat\nGo · NATS Consumer&#34;] NATS[&#34;NATS JetStream&#34;] Centrifugo[&#34;Centrifugo\nWebSocket&#34;] Gemini[&#34;Gemini API&#34;] end subgraph knowledge[&#34;Knowledge Management Domain&#34;] DocSvc[&#34;document-service\nGo · Gin&#34;] DocWorker[&#34;doc-worker\nGo · Temporal&#34;] MinIO[&#34;MinIO\nObject Storage&#34;] end subgraph search[&#34;Search Domain&#34;] SearchSvc[&#34;search-service\nGo · Gin\n· Query proxy only&#34;] end subgraph admin[&#34;Admin Domain&#34;] AdminPortal[&#34;admin-portal-service\nNode.js&#34;] UserMgmt[&#34;user-management-service\nNode.js&#34;] ConfigSvc[&#34;config-service\nNode.js&#34;] FeatureFlag[&#34;feature-flag-service\nNode.js&#34;] end subgraph audit[&#34;Audit Log Domain&#34;] AuditSvc[&#34;audit-service\nGo · Gin&#34;] end subgraph observability[&#34;Observability&#34;] Jaeger[&#34;Jaeger\nTracing&#34;] Loki[&#34;Loki\nLogs&#34;] Prometheus[&#34;Prometheus\nMetrics&#34;] Grafana[&#34;Grafana&#34;] Alertmanager[&#34;Alertmanager&#34;] FluentBit[&#34;Fluent Bit&#34;] end subgraph shared_infra[&#34;Shared Infrastructure&#34;] Temporal[&#34;Temporal\nWorkflow Engine&#34;] MongoDB[(&#34;MongoDB&#34;)] ClickHouse[(&#34;ClickHouse&#34;)] Redis[(&#34;Redis\nSession Cache&#34;)] end Client &lt;--&gt;|HTTPS| Traefik Client &lt;--&gt;|WebSocket · JWT| Centrifugo Traefik --&gt; iam Traefik --&gt; tenant Traefik --&gt; chatbot Traefik --&gt; knowledge Traefik --&gt; search Traefik --&gt; admin Traefik --&gt;|audit event HTTP POST| AuditSvc Keycloak --&gt;|user events| UserSvc OnboardSvc --&gt; TenantSvc TenantSvc --&gt; IsolationSvc ChatSvc --&gt; Temporal ChatSvc --&gt; ClickHouse Temporal --&gt; ChatWorker ChatWorker --&gt; Gemini ChatWorker --&gt; NATS NATS --&gt; WorkerSync WorkerSync --&gt; Centrifugo WorkerSync --&gt; ClickHouse DocSvc --&gt; MinIO DocSvc --&gt; Temporal Temporal --&gt; DocWorker DocWorker --&gt; ChatSvc AuditSvc --&gt; ClickHouse AdminPortal --&gt; UserMgmt AdminPortal --&gt; ConfigSvc AdminPortal --&gt; FeatureFlag FluentBit --&gt; Loki Prometheus --&gt; Grafana Loki --&gt; Grafana Jaeger --&gt; Grafana Prometheus --&gt; Alertmanager Danh sách component theo domain# IAM — identity-access.md# Component Lang / Tech Vai trò Keycloak Keycloak Auth, JWT issuer, RBAC, SSO user-service Go · MongoDB Profile mở rộng, preference, sync Keycloak events Tenant Management — tenant-management.md# Component Lang / Tech Vai trò tenant-service Java · MongoDB CRUD tenant, lifecycle, metadata onboarding-service Java · MongoDB Provisioning workflow tự động khi có tenant mới Chatbot — chatbot.md# Component Lang / Tech Vai trò chatbot-service Go · Gin REST API, nhận message, trigger workflow worker Go · Temporal Gọi Gemini API streaming, publish token → NATS worker-sync-chat Go · NATS Consumer Nhận token từ NATS, push Centrifugo, batch INSERT ClickHouse NATS JetStream NATS Message broker, shard routing per chatID Centrifugo Centrifugo WebSocket server, realtime token delivery Gemini API External LLM streaming inference Knowledge Management — knowledge-management.md# Component Lang / Tech Vai trò document-service Go · Gin CRUD document, ACL, presigned URL, trigger workflow doc-worker Go · Temporal Extract text, normalize, sync chatbot MinIO MinIO Object storage, bucket per tenant Search — search.md# Component Lang / Tech Vai trò search-service Go · Gin Query proxy, forward sang 3rd-party provider, tenant-scoped Admin — admin.md# Component Lang / Tech Vai trò admin-portal-service Node.js Dashboard tổng quan, điều phối admin domain user-management-service Node.js Lock/unlock/reset/impersonate user cross-tenant config-service Node.js Global config, override per tenant feature-flag-service Node.js Bật/tắt feature theo tenant/user/% rollout Audit Log — audit-log.md# Component Lang / Tech Vai trò audit-middleware Traefik Plugin · Go Capture mọi request tại gateway, HTTP POST → audit-service audit-service Go · Gin Ingest API (in-memory buffer → batch INSERT), Query API Observability — observability.md# Component Tech Vai trò Fluent Bit Fluent Bit Thu thập stdout logs, enrich label, push → Loki Jaeger Jaeger Distributed tracing store &#43; UI Loki Grafana Loki Log aggregation, query bằng LogQL Prometheus Prometheus Metrics TSDB, alerting rules Grafana Grafana Unified dashboard (logs &#43; metrics &#43; traces) Alertmanager Prometheus Alert routing → Slack / PagerDuty / Email Shared Infrastructure# Resource Dùng bởi Ghi chú Traefik Tất cả domain API Gateway, JWT verify, rate limit, audit middleware Temporal Chatbot · Knowledge · Search Shared cluster, task queue riêng per domain MongoDB IAM · Tenant · Knowledge · Search Database per domain, không dùng chung collection ClickHouse Chatbot · Audit Columnar store cho analytics &#43; immutable audit log MinIO Knowledge Management Object storage, bucket per tenant NATS JetStream Chatbot Message broker streaming token LLM Centrifugo Chatbot WebSocket server, realtime token delivery Redis IAM Session cache Keycloak IAM &#43; tất cả service qua JWT Single source of truth cho auth Frontend# Layer Tech UI Framework React Tổng số component Phase 1# Loại Số lượng Application services 15 Infrastructure (self-hosted) 9 External API 1 (Gemini) Tổng 25 Dependency map (domain → domain)# Traefik ├── → tất cả domain (proxy) └── → Audit Service (middleware) Chatbot └── ← Knowledge Management (sync sau khi doc ready) Knowledge Management └── → Search (trigger index workflow) └── → Chatbot (sync knowledge base) Search ← Knowledge Management (nhận trigger) Admin └── → IAM (impersonate, lock user) └── → tất cả domain (config, feature flag) Observability └── ← tất cả service (metrics, logs, traces)">
+	<meta itemprop="wordCount" content="765">
+
+<title>Phase1 Overview • AI SaaS Documentation</title>
+<link rel="icon" href="/favicon.png" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:40059/phase1-overview/">
+<link rel="stylesheet" href="/book.min.98c83e4c8e1c8661368bcb29bbaf4dcc9d31b8164f76aae322d82d86a9750c65.css" integrity="sha256-mMg&#43;TI4chmE2i8spu69NzJ0xuBZPdqrjItgthql1DGU=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.ebd6c2bc64c35d00f5748be0be63a8b1744664a3ff852b10135afda5e9ac4ccf.js" integrity="sha256-69bCvGTDXQD1dIvgvmOosXRGZKP/hSsQE1r9pemsTM8=" crossorigin="anonymous"></script>
+
+  
+</head>
+<body dir="ltr" class="book-kind-page book-type-page">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<h2 class="book-brand">
+  <a class="flex align-center" href="/"><span>AI SaaS Documentation</span>
+  </a>
+</h2>
+
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>Phase1 Overview</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#kiến-trúc-tổng-thể">Kiến trúc tổng thể</a></li>
+    <li><a href="#danh-sách-component-theo-domain">Danh sách component theo domain</a>
+      <ul>
+        <li><a href="#iam--identity-accessmd">IAM — identity-access.md</a></li>
+        <li><a href="#tenant-management--tenant-managementmd">Tenant Management — tenant-management.md</a></li>
+        <li><a href="#chatbot--chatbotmd">Chatbot — chatbot.md</a></li>
+        <li><a href="#knowledge-management--knowledge-managementmd">Knowledge Management — knowledge-management.md</a></li>
+        <li><a href="#search--searchmd">Search — search.md</a></li>
+        <li><a href="#admin--adminmd">Admin — admin.md</a></li>
+        <li><a href="#audit-log--audit-logmd">Audit Log — audit-log.md</a></li>
+        <li><a href="#observability--observabilitymd">Observability — observability.md</a></li>
+      </ul>
+    </li>
+    <li><a href="#shared-infrastructure">Shared Infrastructure</a></li>
+    <li><a href="#frontend">Frontend</a></li>
+    <li><a href="#tổng-số-component-phase-1">Tổng số component Phase 1</a></li>
+    <li><a href="#dependency-map-domain--domain">Dependency map (domain → domain)</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="phase-1--component-overview">Phase 1 — Component Overview<a class="anchor" href="#phase-1--component-overview">#</a></h1>
+<blockquote class='book-hint '>
+<p>Tổng hợp toàn bộ component của Phase 1 (On-Premise). Chi tiết từng domain xem tại doc riêng.</p>
+</blockquote><hr>
+<h2 id="kiến-trúc-tổng-thể">Kiến trúc tổng thể<a class="anchor" href="#ki%e1%ba%bfn-tr%c3%bac-t%e1%bb%95ng-th%e1%bb%83">#</a></h2>
+<pre class="mermaid">flowchart TD
+    Client[&#34;🖥️ Browser (React)&#34;]
+
+    subgraph gateway[&#34;API Gateway&#34;]
+        Traefik[&#34;Traefik\n· JWT verify\n· Rate limit\n· audit-middleware&#34;]
+    end
+
+    subgraph iam[&#34;IAM Domain&#34;]
+        Keycloak[&#34;Keycloak\n· Auth / RBAC\n· JWT issuer&#34;]
+        UserSvc[&#34;user-service\nGo · MongoDB&#34;]
+    end
+
+    subgraph tenant[&#34;Tenant Management Domain&#34;]
+        TenantSvc[&#34;tenant-service\nJava · MongoDB&#34;]
+        OnboardSvc[&#34;onboarding-service\nJava · MongoDB&#34;]
+    end
+
+    subgraph chatbot[&#34;Chatbot Domain&#34;]
+        ChatSvc[&#34;chatbot-service\nGo · Gin&#34;]
+        ChatWorker[&#34;worker\nGo · Temporal&#34;]
+        WorkerSync[&#34;worker-sync-chat\nGo · NATS Consumer&#34;]
+        NATS[&#34;NATS JetStream&#34;]
+        Centrifugo[&#34;Centrifugo\nWebSocket&#34;]
+        Gemini[&#34;Gemini API&#34;]
+    end
+
+    subgraph knowledge[&#34;Knowledge Management Domain&#34;]
+        DocSvc[&#34;document-service\nGo · Gin&#34;]
+        DocWorker[&#34;doc-worker\nGo · Temporal&#34;]
+        MinIO[&#34;MinIO\nObject Storage&#34;]
+    end
+
+    subgraph search[&#34;Search Domain&#34;]
+        SearchSvc[&#34;search-service\nGo · Gin\n· Query proxy only&#34;]
+    end
+
+    subgraph admin[&#34;Admin Domain&#34;]
+        AdminPortal[&#34;admin-portal-service\nNode.js&#34;]
+        UserMgmt[&#34;user-management-service\nNode.js&#34;]
+        ConfigSvc[&#34;config-service\nNode.js&#34;]
+        FeatureFlag[&#34;feature-flag-service\nNode.js&#34;]
+    end
+
+    subgraph audit[&#34;Audit Log Domain&#34;]
+        AuditSvc[&#34;audit-service\nGo · Gin&#34;]
+    end
+
+    subgraph observability[&#34;Observability&#34;]
+        Jaeger[&#34;Jaeger\nTracing&#34;]
+        Loki[&#34;Loki\nLogs&#34;]
+        Prometheus[&#34;Prometheus\nMetrics&#34;]
+        Grafana[&#34;Grafana&#34;]
+        Alertmanager[&#34;Alertmanager&#34;]
+        FluentBit[&#34;Fluent Bit&#34;]
+    end
+
+    subgraph shared_infra[&#34;Shared Infrastructure&#34;]
+        Temporal[&#34;Temporal\nWorkflow Engine&#34;]
+        MongoDB[(&#34;MongoDB&#34;)]
+        ClickHouse[(&#34;ClickHouse&#34;)]
+        Redis[(&#34;Redis\nSession Cache&#34;)]
+    end
+
+    Client &lt;--&gt;|HTTPS| Traefik
+    Client &lt;--&gt;|WebSocket · JWT| Centrifugo
+
+    Traefik --&gt; iam
+    Traefik --&gt; tenant
+    Traefik --&gt; chatbot
+    Traefik --&gt; knowledge
+    Traefik --&gt; search
+    Traefik --&gt; admin
+    Traefik --&gt;|audit event HTTP POST| AuditSvc
+
+    Keycloak --&gt;|user events| UserSvc
+
+    OnboardSvc --&gt; TenantSvc
+    TenantSvc --&gt; IsolationSvc
+
+    ChatSvc --&gt; Temporal
+    ChatSvc --&gt; ClickHouse
+    Temporal --&gt; ChatWorker
+    ChatWorker --&gt; Gemini
+    ChatWorker --&gt; NATS
+    NATS --&gt; WorkerSync
+    WorkerSync --&gt; Centrifugo
+    WorkerSync --&gt; ClickHouse
+
+    DocSvc --&gt; MinIO
+    DocSvc --&gt; Temporal
+    Temporal --&gt; DocWorker
+    DocWorker --&gt; ChatSvc
+
+    AuditSvc --&gt; ClickHouse
+
+    AdminPortal --&gt; UserMgmt
+    AdminPortal --&gt; ConfigSvc
+    AdminPortal --&gt; FeatureFlag
+
+    FluentBit --&gt; Loki
+    Prometheus --&gt; Grafana
+    Loki --&gt; Grafana
+    Jaeger --&gt; Grafana
+    Prometheus --&gt; Alertmanager</pre><script src="/mermaid.min.js"></script><script>mermaid.initialize({"flowchart":{"useMaxWidth":true},"theme":"default"})</script><hr>
+<h2 id="danh-sách-component-theo-domain">Danh sách component theo domain<a class="anchor" href="#danh-s%c3%a1ch-component-theo-domain">#</a></h2>
+<h3 id="iam--identity-accessmd">IAM — <a href="identity-access.md">identity-access.md</a><a class="anchor" href="#iam--identity-accessmd">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Component</th>
+					<th>Lang / Tech</th>
+					<th>Vai trò</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Keycloak</td>
+					<td>Keycloak</td>
+					<td>Auth, JWT issuer, RBAC, SSO</td>
+			</tr>
+			<tr>
+					<td>user-service</td>
+					<td>Go · MongoDB</td>
+					<td>Profile mở rộng, preference, sync Keycloak events</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h3 id="tenant-management--tenant-managementmd">Tenant Management — <a href="tenant-management.md">tenant-management.md</a><a class="anchor" href="#tenant-management--tenant-managementmd">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Component</th>
+					<th>Lang / Tech</th>
+					<th>Vai trò</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>tenant-service</td>
+					<td>Java · MongoDB</td>
+					<td>CRUD tenant, lifecycle, metadata</td>
+			</tr>
+			<tr>
+					<td>onboarding-service</td>
+					<td>Java · MongoDB</td>
+					<td>Provisioning workflow tự động khi có tenant mới</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h3 id="chatbot--chatbotmd">Chatbot — <a href="chatbot.md">chatbot.md</a><a class="anchor" href="#chatbot--chatbotmd">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Component</th>
+					<th>Lang / Tech</th>
+					<th>Vai trò</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>chatbot-service</td>
+					<td>Go · Gin</td>
+					<td>REST API, nhận message, trigger workflow</td>
+			</tr>
+			<tr>
+					<td>worker</td>
+					<td>Go · Temporal</td>
+					<td>Gọi Gemini API streaming, publish token → NATS</td>
+			</tr>
+			<tr>
+					<td>worker-sync-chat</td>
+					<td>Go · NATS Consumer</td>
+					<td>Nhận token từ NATS, push Centrifugo, batch INSERT ClickHouse</td>
+			</tr>
+			<tr>
+					<td>NATS JetStream</td>
+					<td>NATS</td>
+					<td>Message broker, shard routing per chatID</td>
+			</tr>
+			<tr>
+					<td>Centrifugo</td>
+					<td>Centrifugo</td>
+					<td>WebSocket server, realtime token delivery</td>
+			</tr>
+			<tr>
+					<td>Gemini API</td>
+					<td>External</td>
+					<td>LLM streaming inference</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h3 id="knowledge-management--knowledge-managementmd">Knowledge Management — <a href="knowledge-management.md">knowledge-management.md</a><a class="anchor" href="#knowledge-management--knowledge-managementmd">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Component</th>
+					<th>Lang / Tech</th>
+					<th>Vai trò</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>document-service</td>
+					<td>Go · Gin</td>
+					<td>CRUD document, ACL, presigned URL, trigger workflow</td>
+			</tr>
+			<tr>
+					<td>doc-worker</td>
+					<td>Go · Temporal</td>
+					<td>Extract text, normalize, sync chatbot</td>
+			</tr>
+			<tr>
+					<td>MinIO</td>
+					<td>MinIO</td>
+					<td>Object storage, bucket per tenant</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h3 id="search--searchmd">Search — <a href="search.md">search.md</a><a class="anchor" href="#search--searchmd">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Component</th>
+					<th>Lang / Tech</th>
+					<th>Vai trò</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>search-service</td>
+					<td>Go · Gin</td>
+					<td>Query proxy, forward sang 3rd-party provider, tenant-scoped</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h3 id="admin--adminmd">Admin — <a href="admin.md">admin.md</a><a class="anchor" href="#admin--adminmd">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Component</th>
+					<th>Lang / Tech</th>
+					<th>Vai trò</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>admin-portal-service</td>
+					<td>Node.js</td>
+					<td>Dashboard tổng quan, điều phối admin domain</td>
+			</tr>
+			<tr>
+					<td>user-management-service</td>
+					<td>Node.js</td>
+					<td>Lock/unlock/reset/impersonate user cross-tenant</td>
+			</tr>
+			<tr>
+					<td>config-service</td>
+					<td>Node.js</td>
+					<td>Global config, override per tenant</td>
+			</tr>
+			<tr>
+					<td>feature-flag-service</td>
+					<td>Node.js</td>
+					<td>Bật/tắt feature theo tenant/user/% rollout</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h3 id="audit-log--audit-logmd">Audit Log — <a href="audit-log.md">audit-log.md</a><a class="anchor" href="#audit-log--audit-logmd">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Component</th>
+					<th>Lang / Tech</th>
+					<th>Vai trò</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>audit-middleware</td>
+					<td>Traefik Plugin · Go</td>
+					<td>Capture mọi request tại gateway, HTTP POST → audit-service</td>
+			</tr>
+			<tr>
+					<td>audit-service</td>
+					<td>Go · Gin</td>
+					<td>Ingest API (in-memory buffer → batch INSERT), Query API</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h3 id="observability--observabilitymd">Observability — <a href="observability.md">observability.md</a><a class="anchor" href="#observability--observabilitymd">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Component</th>
+					<th>Tech</th>
+					<th>Vai trò</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Fluent Bit</td>
+					<td>Fluent Bit</td>
+					<td>Thu thập stdout logs, enrich label, push → Loki</td>
+			</tr>
+			<tr>
+					<td>Jaeger</td>
+					<td>Jaeger</td>
+					<td>Distributed tracing store + UI</td>
+			</tr>
+			<tr>
+					<td>Loki</td>
+					<td>Grafana Loki</td>
+					<td>Log aggregation, query bằng LogQL</td>
+			</tr>
+			<tr>
+					<td>Prometheus</td>
+					<td>Prometheus</td>
+					<td>Metrics TSDB, alerting rules</td>
+			</tr>
+			<tr>
+					<td>Grafana</td>
+					<td>Grafana</td>
+					<td>Unified dashboard (logs + metrics + traces)</td>
+			</tr>
+			<tr>
+					<td>Alertmanager</td>
+					<td>Prometheus</td>
+					<td>Alert routing → Slack / PagerDuty / Email</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="shared-infrastructure">Shared Infrastructure<a class="anchor" href="#shared-infrastructure">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Resource</th>
+					<th>Dùng bởi</th>
+					<th>Ghi chú</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>Traefik</strong></td>
+					<td>Tất cả domain</td>
+					<td>API Gateway, JWT verify, rate limit, audit middleware</td>
+			</tr>
+			<tr>
+					<td><strong>Temporal</strong></td>
+					<td>Chatbot · Knowledge · Search</td>
+					<td>Shared cluster, task queue riêng per domain</td>
+			</tr>
+			<tr>
+					<td><strong>MongoDB</strong></td>
+					<td>IAM · Tenant · Knowledge · Search</td>
+					<td>Database per domain, không dùng chung collection</td>
+			</tr>
+			<tr>
+					<td><strong>ClickHouse</strong></td>
+					<td>Chatbot · Audit</td>
+					<td>Columnar store cho analytics + immutable audit log</td>
+			</tr>
+			<tr>
+					<td><strong>MinIO</strong></td>
+					<td>Knowledge Management</td>
+					<td>Object storage, bucket per tenant</td>
+			</tr>
+			<tr>
+					<td><strong>NATS JetStream</strong></td>
+					<td>Chatbot</td>
+					<td>Message broker streaming token LLM</td>
+			</tr>
+			<tr>
+					<td><strong>Centrifugo</strong></td>
+					<td>Chatbot</td>
+					<td>WebSocket server, realtime token delivery</td>
+			</tr>
+			<tr>
+					<td><strong>Redis</strong></td>
+					<td>IAM</td>
+					<td>Session cache</td>
+			</tr>
+			<tr>
+					<td><strong>Keycloak</strong></td>
+					<td>IAM + tất cả service qua JWT</td>
+					<td>Single source of truth cho auth</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="frontend">Frontend<a class="anchor" href="#frontend">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Layer</th>
+					<th>Tech</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>UI Framework</td>
+					<td>React</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="tổng-số-component-phase-1">Tổng số component Phase 1<a class="anchor" href="#t%e1%bb%95ng-s%e1%bb%91-component-phase-1">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Loại</th>
+					<th>Số lượng</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Application services</td>
+					<td>15</td>
+			</tr>
+			<tr>
+					<td>Infrastructure (self-hosted)</td>
+					<td>9</td>
+			</tr>
+			<tr>
+					<td>External API</td>
+					<td>1 (Gemini)</td>
+			</tr>
+			<tr>
+					<td><strong>Tổng</strong></td>
+					<td><strong>25</strong></td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="dependency-map-domain--domain">Dependency map (domain → domain)<a class="anchor" href="#dependency-map-domain--domain">#</a></h2>
+<pre tabindex="0"><code>Traefik
+  ├── → tất cả domain (proxy)
+  └── → Audit Service (middleware)
+
+Chatbot
+  └── ← Knowledge Management (sync sau khi doc ready)
+
+Knowledge Management
+  └── → Search (trigger index workflow)
+  └── → Chatbot (sync knowledge base)
+
+Search
+  ← Knowledge Management (nhận trigger)
+
+Admin
+  └── → IAM (impersonate, lock user)
+  └── → tất cả domain (config, feature flag)
+
+Observability
+  └── ← tất cả service (metrics, logs, traces)</code></pre></article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#kiến-trúc-tổng-thể">Kiến trúc tổng thể</a></li>
+    <li><a href="#danh-sách-component-theo-domain">Danh sách component theo domain</a>
+      <ul>
+        <li><a href="#iam--identity-accessmd">IAM — identity-access.md</a></li>
+        <li><a href="#tenant-management--tenant-managementmd">Tenant Management — tenant-management.md</a></li>
+        <li><a href="#chatbot--chatbotmd">Chatbot — chatbot.md</a></li>
+        <li><a href="#knowledge-management--knowledge-managementmd">Knowledge Management — knowledge-management.md</a></li>
+        <li><a href="#search--searchmd">Search — search.md</a></li>
+        <li><a href="#admin--adminmd">Admin — admin.md</a></li>
+        <li><a href="#audit-log--audit-logmd">Audit Log — audit-log.md</a></li>
+        <li><a href="#observability--observabilitymd">Observability — observability.md</a></li>
+      </ul>
+    </li>
+    <li><a href="#shared-infrastructure">Shared Infrastructure</a></li>
+    <li><a href="#frontend">Frontend</a></li>
+    <li><a href="#tổng-số-component-phase-1">Tổng số component Phase 1</a></li>
+    <li><a href="#dependency-map-domain--domain">Dependency map (domain → domain)</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

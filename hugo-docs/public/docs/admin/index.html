@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="vi" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=44397&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Admin — Component Design# Tech stack: Node.js
+Components# graph LR subgraph Admin[&#34;Admin&#34;] AP[&#34;Admin Portal Service&#34;] UM[&#34;User Management Service&#34;] CS[&#34;Config Service&#34;] FF[&#34;Feature Flag Service&#34;] end AP --&gt; UM AP --&gt; CS AP --&gt; FF Admin Portal Service# Cổng duy nhất để internal operator quản trị toàn bộ platform
+Cung cấp dashboard tổng quan hệ thống (số tenant, revenue, usage, health) Tổng hợp dữ liệu từ các domain khác để hiển thị Phân quyền truy cập cho từng operator theo role Giao diện điều phối tới các service còn lại trong Admin domain User Management Service# Quản lý người dùng trên toàn bộ hệ thống, vượt qua ranh giới tenant
+">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:44397/docs/admin/">
+	<meta property="og:site_name" content="AI SaaS Documentation">
+	<meta property="og:title" content="AI SaaS Documentation">
+	<meta property="og:description" content="Admin — Component Design# Tech stack: Node.js
+Components# graph LR subgraph Admin[&#34;Admin&#34;] AP[&#34;Admin Portal Service&#34;] UM[&#34;User Management Service&#34;] CS[&#34;Config Service&#34;] FF[&#34;Feature Flag Service&#34;] end AP --&gt; UM AP --&gt; CS AP --&gt; FF Admin Portal Service# Cổng duy nhất để internal operator quản trị toàn bộ platform
+Cung cấp dashboard tổng quan hệ thống (số tenant, revenue, usage, health) Tổng hợp dữ liệu từ các domain khác để hiển thị Phân quyền truy cập cho từng operator theo role Giao diện điều phối tới các service còn lại trong Admin domain User Management Service# Quản lý người dùng trên toàn bộ hệ thống, vượt qua ranh giới tenant">
+	<meta property="og:locale" content="vi">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+
+
+	<meta itemprop="name" content="AI SaaS Documentation">
+	<meta itemprop="description" content="Admin — Component Design# Tech stack: Node.js
+Components# graph LR subgraph Admin[&#34;Admin&#34;] AP[&#34;Admin Portal Service&#34;] UM[&#34;User Management Service&#34;] CS[&#34;Config Service&#34;] FF[&#34;Feature Flag Service&#34;] end AP --&gt; UM AP --&gt; CS AP --&gt; FF Admin Portal Service# Cổng duy nhất để internal operator quản trị toàn bộ platform
+Cung cấp dashboard tổng quan hệ thống (số tenant, revenue, usage, health) Tổng hợp dữ liệu từ các domain khác để hiển thị Phân quyền truy cập cho từng operator theo role Giao diện điều phối tới các service còn lại trong Admin domain User Management Service# Quản lý người dùng trên toàn bộ hệ thống, vượt qua ranh giới tenant">
+	<meta itemprop="wordCount" content="252">
+
+<title>Admin • AI SaaS Documentation</title>
+<link rel="icon" href="/favicon.png" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:44397/docs/admin/">
+<link rel="stylesheet" href="/book.min.98c83e4c8e1c8661368bcb29bbaf4dcc9d31b8164f76aae322d82d86a9750c65.css" integrity="sha256-mMg&#43;TI4chmE2i8spu69NzJ0xuBZPdqrjItgthql1DGU=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.4bcbd0c95f8d491d9e4ae0e853a4b3894b5e8407d08b915a8bedd97cb3e42b1b.js" integrity="sha256-S8vQyV&#43;NSR2eSuDoU6SziUtehAfQi5Fai&#43;3ZfLPkKxs=" crossorigin="anonymous"></script>
+
+  
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<h2 class="book-brand">
+  <a class="flex align-center" href="/"><span>AI SaaS Documentation</span>
+  </a>
+</h2>
+
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/" class="">
+      Kế hoạch</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/agile-charter/" class="">
+      Agile Charter</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1-overview/" class="">
+      Phase1 Overview</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1-risk/" class="">
+      Phase1 Risk</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1-sprint-plan/" class="">
+      Phase1 Sprint Plan</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/product-roadmap/" class="">
+      Product Roadmap</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/release-plan/" class="">
+      Release Plan</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/risk-register/" class="">
+      Risk Register</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/sprint-plan/" class="">
+      Sprint Plan</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/admin/" class="active">
+      Admin</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>Admin</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#components">Components</a></li>
+    <li><a href="#admin-portal-service">Admin Portal Service</a></li>
+    <li><a href="#user-management-service">User Management Service</a></li>
+    <li><a href="#config-service">Config Service</a></li>
+    <li><a href="#feature-flag-service">Feature Flag Service</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="admin--component-design">Admin — Component Design<a class="anchor" href="#admin--component-design">#</a></h1>
+<p><strong>Tech stack:</strong> Node.js</p>
+<hr>
+<h2 id="components">Components<a class="anchor" href="#components">#</a></h2>
+<pre class="mermaid">graph LR
+    subgraph Admin[&#34;Admin&#34;]
+        AP[&#34;Admin Portal Service&#34;]
+        UM[&#34;User Management Service&#34;]
+        CS[&#34;Config Service&#34;]
+        FF[&#34;Feature Flag Service&#34;]
+    end
+
+    AP --&gt; UM
+    AP --&gt; CS
+    AP --&gt; FF</pre><script src="/mermaid.min.js"></script><script>mermaid.initialize({"flowchart":{"useMaxWidth":true},"theme":"default"})</script><hr>
+<h2 id="admin-portal-service">Admin Portal Service<a class="anchor" href="#admin-portal-service">#</a></h2>
+<blockquote class='book-hint '>
+<p>Cổng duy nhất để internal operator quản trị toàn bộ platform</p>
+</blockquote><ul>
+<li>Cung cấp dashboard tổng quan hệ thống (số tenant, revenue, usage, health)</li>
+<li>Tổng hợp dữ liệu từ các domain khác để hiển thị</li>
+<li>Phân quyền truy cập cho từng operator theo role</li>
+<li>Giao diện điều phối tới các service còn lại trong Admin domain</li>
+</ul>
+<hr>
+<h2 id="user-management-service">User Management Service<a class="anchor" href="#user-management-service">#</a></h2>
+<blockquote class='book-hint '>
+<p>Quản lý người dùng trên toàn bộ hệ thống, vượt qua ranh giới tenant</p>
+</blockquote><ul>
+<li>Xem, tìm kiếm user thuộc bất kỳ tenant nào</li>
+<li>Khóa, mở khóa, reset tài khoản user</li>
+<li>Impersonate user để hỗ trợ debug và customer support</li>
+<li>Xem lịch sử hoạt động và trạng thái tài khoản</li>
+</ul>
+<hr>
+<h2 id="config-service">Config Service<a class="anchor" href="#config-service">#</a></h2>
+<blockquote class='book-hint '>
+<p>Quản lý cấu hình toàn cục của platform</p>
+</blockquote><ul>
+<li>Lưu và cung cấp cấu hình hệ thống (rate limit, quota mặc định, timeout…)</li>
+<li>Cho phép thay đổi cấu hình mà không cần deploy lại</li>
+<li>Quản lý cấu hình riêng cho từng tenant (override global config)</li>
+<li>Cung cấp API tra cứu config cho các service khác</li>
+</ul>
+<hr>
+<h2 id="feature-flag-service">Feature Flag Service<a class="anchor" href="#feature-flag-service">#</a></h2>
+<blockquote class='book-hint '>
+<p>Kiểm soát việc bật/tắt tính năng trên hệ thống</p>
+</blockquote><ul>
+<li>Bật/tắt tính năng theo tenant, user, hoặc phần trăm rollout</li>
+<li>Quản lý vòng đời flag (tạo, kích hoạt, deprecate, xóa)</li>
+<li>Hỗ trợ A/B testing và canary release</li>
+<li>Cung cấp SDK/API để các service đọc trạng thái flag theo thời gian thực</li>
+</ul>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/docs/planning/sprint-plan/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>Sprint Plan</span>
+      </a>
+    
+    </span>
+    <span>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#components">Components</a></li>
+    <li><a href="#admin-portal-service">Admin Portal Service</a></li>
+    <li><a href="#user-management-service">User Management Service</a></li>
+    <li><a href="#config-service">Config Service</a></li>
+    <li><a href="#feature-flag-service">Feature Flag Service</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

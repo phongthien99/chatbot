@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="vi" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1314&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Release Plan — SaaS Platform# Tổng quan các release# Version Tên Thời gian Mục tiêu v0.1 Internal Demo Tuần 4 (sau Sprint 1) Demo cho khách on-premise, thu feedback sớm v0.2 Early Access Tuần 6 (sau Sprint 2) Khách on-premise dùng thử thực tế v1.0 On-Premise GA Tuần 10 (sau Sprint 4) General availability — ship cho khách on-premise v2.0 SaaS GA Tuần 18 (sau Sprint 8) Self-service SaaS public launch v0.1 — Internal Demo (Tuần 4)# Scope# Domain Tính năng IAM Đăng nhập · JWT · RBAC Tenant Management Tạo tenant · Onboarding Chatbot Hội thoại cơ bản · LLM call · Session Mục tiêu# Demo cho khách on-premise hiện tại Thu feedback về UX chatbot và luồng onboarding Không ship production — chỉ demo env Go criteria# Đăng nhập thành công, JWT có tenant_id Tạo tenant &lt; 30s Chatbot trả lời ≤ 3s v0.2 — Early Access (Tuần 6)# Scope (cộng thêm so với v0.1)# Domain Tính năng Knowledge Management Upload tài liệu · CRUD metadata · 3rd-party storage Search Proxy layer · Full-text query Chatbot Enhancement: fallback · Knowledge base query Mục tiêu# Khách on-premise dùng thử môi trường staging Validate luồng upload tài liệu → chatbot trả lời dựa trên tài liệu Collect bug từ real usage trước Sprint 3 Go criteria# Upload file ≤ 100MB thành công Search trả kết quả ≤ 500ms Cross-tenant query bị chặn Chatbot dùng được tài liệu đã upload v1.0 — On-Premise GA (Tuần 10)# Scope (full Phase 1)# Domain Trạng thái IAM ✅ Tenant Management ✅ Chatbot ✅ Knowledge Management ✅ Search ✅ Audit Trails ✅ Admin system ✅ Observability ✅ Rollout strategy# Tuần 9 → UAT với khách on-premise (10 kịch bản) Tuần 9 → Load test: 1000 concurrent users, p95 &lt; 500ms Tuần 9 → Security audit: OWASP Top 10 Tuần 10 → Fix bug từ UAT Tuần 10 → Final sign-off từ BA &#43; QA Tuần 10 → ★ Ship On-Premise v1.0Go / No-go criteria# Hạng mục Criteria Người duyệt Bug 0 Critical · 0 High QA Lead UAT 10/10 kịch bản passed BA &#43; Khách Security OWASP Top 10 OK Tech Lead Performance p95 &lt; 500ms · 1000 concurrent users DevOps Tenant isolation 100% test cases passed BE Team Rollback plan# Giữ nguyên phiên bản cũ trên server cho đến khi v1.0 ổn định 48h Rollback = restart container phiên bản trước, không mất data (DB không migrate backward) Backup database trước khi deploy v2.0 — SaaS GA (Tuần 18)# Scope (full Phase 2 — cộng thêm so với v1.0)# Domain Tính năng mới Subscription &amp; Plan Free/Pro/Enterprise · Trial 14 ngày · Upgrade/Downgrade Payment VNPay integration · Tự động charge Billing &amp; Quota Quota per plan · Invoice · Rate limit Notification Email · Push · Webhook · Preferences Analytics &amp; Reporting Usage analytics · Reports · Export Chatbot RAG · Streaming · Quota-aware · Human handoff Knowledge Management Tagging · Folder · Auto-index · Version history Search Relevance tuning · Per-tenant index isolation Admin system SaaS dashboard: MRR · Churn · Tenant health Rollout strategy# Tuần 16 → Beta: mở cho waitlist (limited tenants) Tuần 17 → Load test: 1000 concurrent users Tuần 17 → VNPay payment end-to-end test Tuần 17 → Security audit full platform Tuần 18 → Fix bug từ beta Tuần 18 → ★ SaaS v2.0 Public LaunchGo / No-go criteria# Hạng mục Criteria Người duyệt Bug 0 Critical · 0 High QA Lead Self-service Signup → trial tự động, không can thiệp tay BA Payment VNPay charge thành công end-to-end BE2 Quota Free plan bị limit đúng, Pro không bị BE Team Performance p95 &lt; 500ms · 1000 concurrent users DevOps RAG Accuracy ≥ 80% trên bộ test cases BE3 Rollback plan# Blue/Green deployment: giữ v1.0 environment sẵn sàng Nếu critical bug trong 24h đầu: route traffic về v1.0 Data migration script có bản reverse Payment: nếu VNPay lỗi → tắt payment, giữ nguyên subscription hiện tại, thông báo user Deployment checklist# Pre-deploy (mỗi release)# Tất cả test pass (unit &#43; integration &#43; E2E) Tenant isolation test 100% pass Database migration script reviewed và tested trên staging Backup database production Notify team qua Slack/channel trước 30 phút Monitoring dashboard mở sẵn Post-deploy (mỗi release)# Smoke test các luồng chính: login → chatbot → upload → search Check error rate trên Observability (≤ 0.1%) Check latency p95 (&lt; 500ms) Confirm với QA sau 30 phút Gửi release notes cho stakeholders Release notes template# ## [vX.Y] — YYYY-MM-DD ### Tính năng mới - ... ### Cải thiện - ... ### Bug fixes - ... ### Breaking changes - ... ### Upgrade guide (nếu có) - ...">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:1314/docs/planning/release-plan/">
+	<meta property="og:site_name" content="AI SaaS Documentation">
+	<meta property="og:title" content="Release Plan">
+	<meta property="og:description" content="Release Plan — SaaS Platform# Tổng quan các release# Version Tên Thời gian Mục tiêu v0.1 Internal Demo Tuần 4 (sau Sprint 1) Demo cho khách on-premise, thu feedback sớm v0.2 Early Access Tuần 6 (sau Sprint 2) Khách on-premise dùng thử thực tế v1.0 On-Premise GA Tuần 10 (sau Sprint 4) General availability — ship cho khách on-premise v2.0 SaaS GA Tuần 18 (sau Sprint 8) Self-service SaaS public launch v0.1 — Internal Demo (Tuần 4)# Scope# Domain Tính năng IAM Đăng nhập · JWT · RBAC Tenant Management Tạo tenant · Onboarding Chatbot Hội thoại cơ bản · LLM call · Session Mục tiêu# Demo cho khách on-premise hiện tại Thu feedback về UX chatbot và luồng onboarding Không ship production — chỉ demo env Go criteria# Đăng nhập thành công, JWT có tenant_id Tạo tenant &lt; 30s Chatbot trả lời ≤ 3s v0.2 — Early Access (Tuần 6)# Scope (cộng thêm so với v0.1)# Domain Tính năng Knowledge Management Upload tài liệu · CRUD metadata · 3rd-party storage Search Proxy layer · Full-text query Chatbot Enhancement: fallback · Knowledge base query Mục tiêu# Khách on-premise dùng thử môi trường staging Validate luồng upload tài liệu → chatbot trả lời dựa trên tài liệu Collect bug từ real usage trước Sprint 3 Go criteria# Upload file ≤ 100MB thành công Search trả kết quả ≤ 500ms Cross-tenant query bị chặn Chatbot dùng được tài liệu đã upload v1.0 — On-Premise GA (Tuần 10)# Scope (full Phase 1)# Domain Trạng thái IAM ✅ Tenant Management ✅ Chatbot ✅ Knowledge Management ✅ Search ✅ Audit Trails ✅ Admin system ✅ Observability ✅ Rollout strategy# Tuần 9 → UAT với khách on-premise (10 kịch bản) Tuần 9 → Load test: 1000 concurrent users, p95 &lt; 500ms Tuần 9 → Security audit: OWASP Top 10 Tuần 10 → Fix bug từ UAT Tuần 10 → Final sign-off từ BA &#43; QA Tuần 10 → ★ Ship On-Premise v1.0Go / No-go criteria# Hạng mục Criteria Người duyệt Bug 0 Critical · 0 High QA Lead UAT 10/10 kịch bản passed BA &#43; Khách Security OWASP Top 10 OK Tech Lead Performance p95 &lt; 500ms · 1000 concurrent users DevOps Tenant isolation 100% test cases passed BE Team Rollback plan# Giữ nguyên phiên bản cũ trên server cho đến khi v1.0 ổn định 48h Rollback = restart container phiên bản trước, không mất data (DB không migrate backward) Backup database trước khi deploy v2.0 — SaaS GA (Tuần 18)# Scope (full Phase 2 — cộng thêm so với v1.0)# Domain Tính năng mới Subscription &amp; Plan Free/Pro/Enterprise · Trial 14 ngày · Upgrade/Downgrade Payment VNPay integration · Tự động charge Billing &amp; Quota Quota per plan · Invoice · Rate limit Notification Email · Push · Webhook · Preferences Analytics &amp; Reporting Usage analytics · Reports · Export Chatbot RAG · Streaming · Quota-aware · Human handoff Knowledge Management Tagging · Folder · Auto-index · Version history Search Relevance tuning · Per-tenant index isolation Admin system SaaS dashboard: MRR · Churn · Tenant health Rollout strategy# Tuần 16 → Beta: mở cho waitlist (limited tenants) Tuần 17 → Load test: 1000 concurrent users Tuần 17 → VNPay payment end-to-end test Tuần 17 → Security audit full platform Tuần 18 → Fix bug từ beta Tuần 18 → ★ SaaS v2.0 Public LaunchGo / No-go criteria# Hạng mục Criteria Người duyệt Bug 0 Critical · 0 High QA Lead Self-service Signup → trial tự động, không can thiệp tay BA Payment VNPay charge thành công end-to-end BE2 Quota Free plan bị limit đúng, Pro không bị BE Team Performance p95 &lt; 500ms · 1000 concurrent users DevOps RAG Accuracy ≥ 80% trên bộ test cases BE3 Rollback plan# Blue/Green deployment: giữ v1.0 environment sẵn sàng Nếu critical bug trong 24h đầu: route traffic về v1.0 Data migration script có bản reverse Payment: nếu VNPay lỗi → tắt payment, giữ nguyên subscription hiện tại, thông báo user Deployment checklist# Pre-deploy (mỗi release)# Tất cả test pass (unit &#43; integration &#43; E2E) Tenant isolation test 100% pass Database migration script reviewed và tested trên staging Backup database production Notify team qua Slack/channel trước 30 phút Monitoring dashboard mở sẵn Post-deploy (mỗi release)# Smoke test các luồng chính: login → chatbot → upload → search Check error rate trên Observability (≤ 0.1%) Check latency p95 (&lt; 500ms) Confirm với QA sau 30 phút Gửi release notes cho stakeholders Release notes template# ## [vX.Y] — YYYY-MM-DD ### Tính năng mới - ... ### Cải thiện - ... ### Bug fixes - ... ### Breaking changes - ... ### Upgrade guide (nếu có) - ...">
+	<meta property="og:locale" content="vi">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+
+
+	<meta itemprop="name" content="Release Plan">
+	<meta itemprop="description" content="Release Plan — SaaS Platform# Tổng quan các release# Version Tên Thời gian Mục tiêu v0.1 Internal Demo Tuần 4 (sau Sprint 1) Demo cho khách on-premise, thu feedback sớm v0.2 Early Access Tuần 6 (sau Sprint 2) Khách on-premise dùng thử thực tế v1.0 On-Premise GA Tuần 10 (sau Sprint 4) General availability — ship cho khách on-premise v2.0 SaaS GA Tuần 18 (sau Sprint 8) Self-service SaaS public launch v0.1 — Internal Demo (Tuần 4)# Scope# Domain Tính năng IAM Đăng nhập · JWT · RBAC Tenant Management Tạo tenant · Onboarding Chatbot Hội thoại cơ bản · LLM call · Session Mục tiêu# Demo cho khách on-premise hiện tại Thu feedback về UX chatbot và luồng onboarding Không ship production — chỉ demo env Go criteria# Đăng nhập thành công, JWT có tenant_id Tạo tenant &lt; 30s Chatbot trả lời ≤ 3s v0.2 — Early Access (Tuần 6)# Scope (cộng thêm so với v0.1)# Domain Tính năng Knowledge Management Upload tài liệu · CRUD metadata · 3rd-party storage Search Proxy layer · Full-text query Chatbot Enhancement: fallback · Knowledge base query Mục tiêu# Khách on-premise dùng thử môi trường staging Validate luồng upload tài liệu → chatbot trả lời dựa trên tài liệu Collect bug từ real usage trước Sprint 3 Go criteria# Upload file ≤ 100MB thành công Search trả kết quả ≤ 500ms Cross-tenant query bị chặn Chatbot dùng được tài liệu đã upload v1.0 — On-Premise GA (Tuần 10)# Scope (full Phase 1)# Domain Trạng thái IAM ✅ Tenant Management ✅ Chatbot ✅ Knowledge Management ✅ Search ✅ Audit Trails ✅ Admin system ✅ Observability ✅ Rollout strategy# Tuần 9 → UAT với khách on-premise (10 kịch bản) Tuần 9 → Load test: 1000 concurrent users, p95 &lt; 500ms Tuần 9 → Security audit: OWASP Top 10 Tuần 10 → Fix bug từ UAT Tuần 10 → Final sign-off từ BA &#43; QA Tuần 10 → ★ Ship On-Premise v1.0Go / No-go criteria# Hạng mục Criteria Người duyệt Bug 0 Critical · 0 High QA Lead UAT 10/10 kịch bản passed BA &#43; Khách Security OWASP Top 10 OK Tech Lead Performance p95 &lt; 500ms · 1000 concurrent users DevOps Tenant isolation 100% test cases passed BE Team Rollback plan# Giữ nguyên phiên bản cũ trên server cho đến khi v1.0 ổn định 48h Rollback = restart container phiên bản trước, không mất data (DB không migrate backward) Backup database trước khi deploy v2.0 — SaaS GA (Tuần 18)# Scope (full Phase 2 — cộng thêm so với v1.0)# Domain Tính năng mới Subscription &amp; Plan Free/Pro/Enterprise · Trial 14 ngày · Upgrade/Downgrade Payment VNPay integration · Tự động charge Billing &amp; Quota Quota per plan · Invoice · Rate limit Notification Email · Push · Webhook · Preferences Analytics &amp; Reporting Usage analytics · Reports · Export Chatbot RAG · Streaming · Quota-aware · Human handoff Knowledge Management Tagging · Folder · Auto-index · Version history Search Relevance tuning · Per-tenant index isolation Admin system SaaS dashboard: MRR · Churn · Tenant health Rollout strategy# Tuần 16 → Beta: mở cho waitlist (limited tenants) Tuần 17 → Load test: 1000 concurrent users Tuần 17 → VNPay payment end-to-end test Tuần 17 → Security audit full platform Tuần 18 → Fix bug từ beta Tuần 18 → ★ SaaS v2.0 Public LaunchGo / No-go criteria# Hạng mục Criteria Người duyệt Bug 0 Critical · 0 High QA Lead Self-service Signup → trial tự động, không can thiệp tay BA Payment VNPay charge thành công end-to-end BE2 Quota Free plan bị limit đúng, Pro không bị BE Team Performance p95 &lt; 500ms · 1000 concurrent users DevOps RAG Accuracy ≥ 80% trên bộ test cases BE3 Rollback plan# Blue/Green deployment: giữ v1.0 environment sẵn sàng Nếu critical bug trong 24h đầu: route traffic về v1.0 Data migration script có bản reverse Payment: nếu VNPay lỗi → tắt payment, giữ nguyên subscription hiện tại, thông báo user Deployment checklist# Pre-deploy (mỗi release)# Tất cả test pass (unit &#43; integration &#43; E2E) Tenant isolation test 100% pass Database migration script reviewed và tested trên staging Backup database production Notify team qua Slack/channel trước 30 phút Monitoring dashboard mở sẵn Post-deploy (mỗi release)# Smoke test các luồng chính: login → chatbot → upload → search Check error rate trên Observability (≤ 0.1%) Check latency p95 (&lt; 500ms) Confirm với QA sau 30 phút Gửi release notes cho stakeholders Release notes template# ## [vX.Y] — YYYY-MM-DD ### Tính năng mới - ... ### Cải thiện - ... ### Bug fixes - ... ### Breaking changes - ... ### Upgrade guide (nếu có) - ...">
+	<meta itemprop="wordCount" content="775">
+
+<title>Release Plan • AI SaaS Documentation</title>
+<link rel="icon" href="/favicon.png" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:1314/docs/planning/release-plan/">
+<link rel="stylesheet" href="/book.min.98c83e4c8e1c8661368bcb29bbaf4dcc9d31b8164f76aae322d82d86a9750c65.css" integrity="sha256-mMg&#43;TI4chmE2i8spu69NzJ0xuBZPdqrjItgthql1DGU=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.2a5aa5b4c8587f0eebc1bb7e3b139a03d1dea56d9bd31c195f2667433cdcf3af.js" integrity="sha256-KlqltMhYfw7rwbt&#43;OxOaA9HepW2b0xwZXyZnQzzc868=" crossorigin="anonymous"></script>
+
+  
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<h2 class="book-brand">
+  <a class="flex align-center" href="/"><span>AI SaaS Documentation</span>
+  </a>
+</h2>
+
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Overview</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/overview/domain-architecture/" class="">
+      Domain Architecture</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Thiết kế</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/admin/" class="">
+      Admin</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/audit-log/" class="">
+      Audit Log</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/chatbot/" class="">
+      Chatbot</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/identity-access/" class="">
+      Identity Access</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/knowledge-management/" class="">
+      Knowledge Management</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/notification/" class="">
+      Notification</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/observability/" class="">
+      Observability</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/search/" class="">
+      Search</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/tenant-management/" class="">
+      Tenant Management</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Kế hoạch</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/agile-charter/" class="">
+      Agile Charter</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/product-roadmap/" class="">
+      Product Roadmap</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/release-plan/" class="active">
+      Release Plan</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/risk-register/" class="">
+      Risk Register</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/sprint-plan/" class="">
+      Sprint Plan</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/" class="">
+      Phase 1</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/overview/" class="">
+      Overview</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/risk/" class="">
+      Risk</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/sprint-plan/" class="">
+      Sprint Plan</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>Release Plan</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#tổng-quan-các-release">Tổng quan các release</a></li>
+    <li><a href="#v01--internal-demo-tuần-4">v0.1 — Internal Demo (Tuần 4)</a>
+      <ul>
+        <li><a href="#scope">Scope</a></li>
+        <li><a href="#mục-tiêu">Mục tiêu</a></li>
+        <li><a href="#go-criteria">Go criteria</a></li>
+      </ul>
+    </li>
+    <li><a href="#v02--early-access-tuần-6">v0.2 — Early Access (Tuần 6)</a>
+      <ul>
+        <li><a href="#scope-cộng-thêm-so-với-v01">Scope (cộng thêm so với v0.1)</a></li>
+        <li><a href="#mục-tiêu-1">Mục tiêu</a></li>
+        <li><a href="#go-criteria-1">Go criteria</a></li>
+      </ul>
+    </li>
+    <li><a href="#v10--on-premise-ga-tuần-10">v1.0 — On-Premise GA (Tuần 10)</a>
+      <ul>
+        <li><a href="#scope-full-phase-1">Scope (full Phase 1)</a></li>
+        <li><a href="#rollout-strategy">Rollout strategy</a></li>
+        <li><a href="#go--no-go-criteria">Go / No-go criteria</a></li>
+        <li><a href="#rollback-plan">Rollback plan</a></li>
+      </ul>
+    </li>
+    <li><a href="#v20--saas-ga-tuần-18">v2.0 — SaaS GA (Tuần 18)</a>
+      <ul>
+        <li><a href="#scope-full-phase-2--cộng-thêm-so-với-v10">Scope (full Phase 2 — cộng thêm so với v1.0)</a></li>
+        <li><a href="#rollout-strategy-1">Rollout strategy</a></li>
+        <li><a href="#go--no-go-criteria-1">Go / No-go criteria</a></li>
+        <li><a href="#rollback-plan-1">Rollback plan</a></li>
+      </ul>
+    </li>
+    <li><a href="#deployment-checklist">Deployment checklist</a>
+      <ul>
+        <li><a href="#pre-deploy-mỗi-release">Pre-deploy (mỗi release)</a></li>
+        <li><a href="#post-deploy-mỗi-release">Post-deploy (mỗi release)</a></li>
+      </ul>
+    </li>
+    <li><a href="#release-notes-template">Release notes template</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="release-plan--saas-platform">Release Plan — SaaS Platform<a class="anchor" href="#release-plan--saas-platform">#</a></h1>
+<hr>
+<h2 id="tổng-quan-các-release">Tổng quan các release<a class="anchor" href="#t%e1%bb%95ng-quan-c%c3%a1c-release">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Version</th>
+					<th>Tên</th>
+					<th>Thời gian</th>
+					<th>Mục tiêu</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>v0.1</td>
+					<td>Internal Demo</td>
+					<td>Tuần 4 (sau Sprint 1)</td>
+					<td>Demo cho khách on-premise, thu feedback sớm</td>
+			</tr>
+			<tr>
+					<td>v0.2</td>
+					<td>Early Access</td>
+					<td>Tuần 6 (sau Sprint 2)</td>
+					<td>Khách on-premise dùng thử thực tế</td>
+			</tr>
+			<tr>
+					<td>v1.0</td>
+					<td>On-Premise GA</td>
+					<td>Tuần 10 (sau Sprint 4)</td>
+					<td>General availability — ship cho khách on-premise</td>
+			</tr>
+			<tr>
+					<td>v2.0</td>
+					<td>SaaS GA</td>
+					<td>Tuần 18 (sau Sprint 8)</td>
+					<td>Self-service SaaS public launch</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="v01--internal-demo-tuần-4">v0.1 — Internal Demo (Tuần 4)<a class="anchor" href="#v01--internal-demo-tu%e1%ba%a7n-4">#</a></h2>
+<h3 id="scope">Scope<a class="anchor" href="#scope">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Domain</th>
+					<th>Tính năng</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>IAM</td>
+					<td>Đăng nhập · JWT · RBAC</td>
+			</tr>
+			<tr>
+					<td>Tenant Management</td>
+					<td>Tạo tenant · Onboarding</td>
+			</tr>
+			<tr>
+					<td>Chatbot</td>
+					<td>Hội thoại cơ bản · LLM call · Session</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="mục-tiêu">Mục tiêu<a class="anchor" href="#m%e1%bb%a5c-ti%c3%aau">#</a></h3>
+<ul>
+<li>Demo cho khách on-premise hiện tại</li>
+<li>Thu feedback về UX chatbot và luồng onboarding</li>
+<li>Không ship production — chỉ demo env</li>
+</ul>
+<h3 id="go-criteria">Go criteria<a class="anchor" href="#go-criteria">#</a></h3>
+<ul>
+<li><input disabled="" type="checkbox"> Đăng nhập thành công, JWT có <code>tenant_id</code></li>
+<li><input disabled="" type="checkbox"> Tạo tenant &lt; 30s</li>
+<li><input disabled="" type="checkbox"> Chatbot trả lời ≤ 3s</li>
+</ul>
+<hr>
+<h2 id="v02--early-access-tuần-6">v0.2 — Early Access (Tuần 6)<a class="anchor" href="#v02--early-access-tu%e1%ba%a7n-6">#</a></h2>
+<h3 id="scope-cộng-thêm-so-với-v01">Scope (cộng thêm so với v0.1)<a class="anchor" href="#scope-c%e1%bb%99ng-th%c3%aam-so-v%e1%bb%9bi-v01">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Domain</th>
+					<th>Tính năng</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Knowledge Management</td>
+					<td>Upload tài liệu · CRUD metadata · 3rd-party storage</td>
+			</tr>
+			<tr>
+					<td>Search</td>
+					<td>Proxy layer · Full-text query</td>
+			</tr>
+			<tr>
+					<td>Chatbot</td>
+					<td>Enhancement: fallback · Knowledge base query</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="mục-tiêu-1">Mục tiêu<a class="anchor" href="#m%e1%bb%a5c-ti%c3%aau-1">#</a></h3>
+<ul>
+<li>Khách on-premise dùng thử môi trường staging</li>
+<li>Validate luồng upload tài liệu → chatbot trả lời dựa trên tài liệu</li>
+<li>Collect bug từ real usage trước Sprint 3</li>
+</ul>
+<h3 id="go-criteria-1">Go criteria<a class="anchor" href="#go-criteria-1">#</a></h3>
+<ul>
+<li><input disabled="" type="checkbox"> Upload file ≤ 100MB thành công</li>
+<li><input disabled="" type="checkbox"> Search trả kết quả ≤ 500ms</li>
+<li><input disabled="" type="checkbox"> Cross-tenant query bị chặn</li>
+<li><input disabled="" type="checkbox"> Chatbot dùng được tài liệu đã upload</li>
+</ul>
+<hr>
+<h2 id="v10--on-premise-ga-tuần-10">v1.0 — On-Premise GA (Tuần 10)<a class="anchor" href="#v10--on-premise-ga-tu%e1%ba%a7n-10">#</a></h2>
+<h3 id="scope-full-phase-1">Scope (full Phase 1)<a class="anchor" href="#scope-full-phase-1">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Domain</th>
+					<th>Trạng thái</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>IAM</td>
+					<td>✅</td>
+			</tr>
+			<tr>
+					<td>Tenant Management</td>
+					<td>✅</td>
+			</tr>
+			<tr>
+					<td>Chatbot</td>
+					<td>✅</td>
+			</tr>
+			<tr>
+					<td>Knowledge Management</td>
+					<td>✅</td>
+			</tr>
+			<tr>
+					<td>Search</td>
+					<td>✅</td>
+			</tr>
+			<tr>
+					<td>Audit Trails</td>
+					<td>✅</td>
+			</tr>
+			<tr>
+					<td>Admin system</td>
+					<td>✅</td>
+			</tr>
+			<tr>
+					<td>Observability</td>
+					<td>✅</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="rollout-strategy">Rollout strategy<a class="anchor" href="#rollout-strategy">#</a></h3>
+<pre tabindex="0"><code>Tuần 9    → UAT với khách on-premise (10 kịch bản)
+Tuần 9    → Load test: 1000 concurrent users, p95 &lt; 500ms
+Tuần 9    → Security audit: OWASP Top 10
+Tuần 10   → Fix bug từ UAT
+Tuần 10   → Final sign-off từ BA + QA
+Tuần 10   → ★ Ship On-Premise v1.0</code></pre><h3 id="go--no-go-criteria">Go / No-go criteria<a class="anchor" href="#go--no-go-criteria">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Hạng mục</th>
+					<th>Criteria</th>
+					<th>Người duyệt</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Bug</td>
+					<td>0 Critical · 0 High</td>
+					<td>QA Lead</td>
+			</tr>
+			<tr>
+					<td>UAT</td>
+					<td>10/10 kịch bản passed</td>
+					<td>BA + Khách</td>
+			</tr>
+			<tr>
+					<td>Security</td>
+					<td>OWASP Top 10 OK</td>
+					<td>Tech Lead</td>
+			</tr>
+			<tr>
+					<td>Performance</td>
+					<td>p95 &lt; 500ms · 1000 concurrent users</td>
+					<td>DevOps</td>
+			</tr>
+			<tr>
+					<td>Tenant isolation</td>
+					<td>100% test cases passed</td>
+					<td>BE Team</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="rollback-plan">Rollback plan<a class="anchor" href="#rollback-plan">#</a></h3>
+<ul>
+<li>Giữ nguyên phiên bản cũ trên server cho đến khi v1.0 ổn định 48h</li>
+<li>Rollback = restart container phiên bản trước, không mất data (DB không migrate backward)</li>
+<li>Backup database trước khi deploy</li>
+</ul>
+<hr>
+<h2 id="v20--saas-ga-tuần-18">v2.0 — SaaS GA (Tuần 18)<a class="anchor" href="#v20--saas-ga-tu%e1%ba%a7n-18">#</a></h2>
+<h3 id="scope-full-phase-2--cộng-thêm-so-với-v10">Scope (full Phase 2 — cộng thêm so với v1.0)<a class="anchor" href="#scope-full-phase-2--c%e1%bb%99ng-th%c3%aam-so-v%e1%bb%9bi-v10">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Domain</th>
+					<th>Tính năng mới</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Subscription &amp; Plan</td>
+					<td>Free/Pro/Enterprise · Trial 14 ngày · Upgrade/Downgrade</td>
+			</tr>
+			<tr>
+					<td>Payment</td>
+					<td>VNPay integration · Tự động charge</td>
+			</tr>
+			<tr>
+					<td>Billing &amp; Quota</td>
+					<td>Quota per plan · Invoice · Rate limit</td>
+			</tr>
+			<tr>
+					<td>Notification</td>
+					<td>Email · Push · Webhook · Preferences</td>
+			</tr>
+			<tr>
+					<td>Analytics &amp; Reporting</td>
+					<td>Usage analytics · Reports · Export</td>
+			</tr>
+			<tr>
+					<td>Chatbot</td>
+					<td>RAG · Streaming · Quota-aware · Human handoff</td>
+			</tr>
+			<tr>
+					<td>Knowledge Management</td>
+					<td>Tagging · Folder · Auto-index · Version history</td>
+			</tr>
+			<tr>
+					<td>Search</td>
+					<td>Relevance tuning · Per-tenant index isolation</td>
+			</tr>
+			<tr>
+					<td>Admin system</td>
+					<td>SaaS dashboard: MRR · Churn · Tenant health</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="rollout-strategy-1">Rollout strategy<a class="anchor" href="#rollout-strategy-1">#</a></h3>
+<pre tabindex="0"><code>Tuần 16   → Beta: mở cho waitlist (limited tenants)
+Tuần 17   → Load test: 1000 concurrent users
+Tuần 17   → VNPay payment end-to-end test
+Tuần 17   → Security audit full platform
+Tuần 18   → Fix bug từ beta
+Tuần 18   → ★ SaaS v2.0 Public Launch</code></pre><h3 id="go--no-go-criteria-1">Go / No-go criteria<a class="anchor" href="#go--no-go-criteria-1">#</a></h3>
+<table>
+	<thead>
+			<tr>
+					<th>Hạng mục</th>
+					<th>Criteria</th>
+					<th>Người duyệt</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Bug</td>
+					<td>0 Critical · 0 High</td>
+					<td>QA Lead</td>
+			</tr>
+			<tr>
+					<td>Self-service</td>
+					<td>Signup → trial tự động, không can thiệp tay</td>
+					<td>BA</td>
+			</tr>
+			<tr>
+					<td>Payment</td>
+					<td>VNPay charge thành công end-to-end</td>
+					<td>BE2</td>
+			</tr>
+			<tr>
+					<td>Quota</td>
+					<td>Free plan bị limit đúng, Pro không bị</td>
+					<td>BE Team</td>
+			</tr>
+			<tr>
+					<td>Performance</td>
+					<td>p95 &lt; 500ms · 1000 concurrent users</td>
+					<td>DevOps</td>
+			</tr>
+			<tr>
+					<td>RAG</td>
+					<td>Accuracy ≥ 80% trên bộ test cases</td>
+					<td>BE3</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="rollback-plan-1">Rollback plan<a class="anchor" href="#rollback-plan-1">#</a></h3>
+<ul>
+<li>Blue/Green deployment: giữ v1.0 environment sẵn sàng</li>
+<li>Nếu critical bug trong 24h đầu: route traffic về v1.0</li>
+<li>Data migration script có bản reverse</li>
+<li>Payment: nếu VNPay lỗi → tắt payment, giữ nguyên subscription hiện tại, thông báo user</li>
+</ul>
+<hr>
+<h2 id="deployment-checklist">Deployment checklist<a class="anchor" href="#deployment-checklist">#</a></h2>
+<h3 id="pre-deploy-mỗi-release">Pre-deploy (mỗi release)<a class="anchor" href="#pre-deploy-m%e1%bb%97i-release">#</a></h3>
+<ul>
+<li><input disabled="" type="checkbox"> Tất cả test pass (unit + integration + E2E)</li>
+<li><input disabled="" type="checkbox"> Tenant isolation test 100% pass</li>
+<li><input disabled="" type="checkbox"> Database migration script reviewed và tested trên staging</li>
+<li><input disabled="" type="checkbox"> Backup database production</li>
+<li><input disabled="" type="checkbox"> Notify team qua Slack/channel trước 30 phút</li>
+<li><input disabled="" type="checkbox"> Monitoring dashboard mở sẵn</li>
+</ul>
+<h3 id="post-deploy-mỗi-release">Post-deploy (mỗi release)<a class="anchor" href="#post-deploy-m%e1%bb%97i-release">#</a></h3>
+<ul>
+<li><input disabled="" type="checkbox"> Smoke test các luồng chính: login → chatbot → upload → search</li>
+<li><input disabled="" type="checkbox"> Check error rate trên Observability (≤ 0.1%)</li>
+<li><input disabled="" type="checkbox"> Check latency p95 (&lt; 500ms)</li>
+<li><input disabled="" type="checkbox"> Confirm với QA sau 30 phút</li>
+<li><input disabled="" type="checkbox"> Gửi release notes cho stakeholders</li>
+</ul>
+<hr>
+<h2 id="release-notes-template">Release notes template<a class="anchor" href="#release-notes-template">#</a></h2>
+<pre tabindex="0"><code>## [vX.Y] — YYYY-MM-DD
+
+### Tính năng mới
+- ...
+
+### Cải thiện
+- ...
+
+### Bug fixes
+- ...
+
+### Breaking changes
+- ...
+
+### Upgrade guide (nếu có)
+- ...</code></pre></article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/docs/planning/product-roadmap/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>Product Roadmap</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/docs/planning/risk-register/" class="flex align-center">
+        <span>Risk Register</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#tổng-quan-các-release">Tổng quan các release</a></li>
+    <li><a href="#v01--internal-demo-tuần-4">v0.1 — Internal Demo (Tuần 4)</a>
+      <ul>
+        <li><a href="#scope">Scope</a></li>
+        <li><a href="#mục-tiêu">Mục tiêu</a></li>
+        <li><a href="#go-criteria">Go criteria</a></li>
+      </ul>
+    </li>
+    <li><a href="#v02--early-access-tuần-6">v0.2 — Early Access (Tuần 6)</a>
+      <ul>
+        <li><a href="#scope-cộng-thêm-so-với-v01">Scope (cộng thêm so với v0.1)</a></li>
+        <li><a href="#mục-tiêu-1">Mục tiêu</a></li>
+        <li><a href="#go-criteria-1">Go criteria</a></li>
+      </ul>
+    </li>
+    <li><a href="#v10--on-premise-ga-tuần-10">v1.0 — On-Premise GA (Tuần 10)</a>
+      <ul>
+        <li><a href="#scope-full-phase-1">Scope (full Phase 1)</a></li>
+        <li><a href="#rollout-strategy">Rollout strategy</a></li>
+        <li><a href="#go--no-go-criteria">Go / No-go criteria</a></li>
+        <li><a href="#rollback-plan">Rollback plan</a></li>
+      </ul>
+    </li>
+    <li><a href="#v20--saas-ga-tuần-18">v2.0 — SaaS GA (Tuần 18)</a>
+      <ul>
+        <li><a href="#scope-full-phase-2--cộng-thêm-so-với-v10">Scope (full Phase 2 — cộng thêm so với v1.0)</a></li>
+        <li><a href="#rollout-strategy-1">Rollout strategy</a></li>
+        <li><a href="#go--no-go-criteria-1">Go / No-go criteria</a></li>
+        <li><a href="#rollback-plan-1">Rollback plan</a></li>
+      </ul>
+    </li>
+    <li><a href="#deployment-checklist">Deployment checklist</a>
+      <ul>
+        <li><a href="#pre-deploy-mỗi-release">Pre-deploy (mỗi release)</a></li>
+        <li><a href="#post-deploy-mỗi-release">Post-deploy (mỗi release)</a></li>
+      </ul>
+    </li>
+    <li><a href="#release-notes-template">Release notes template</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

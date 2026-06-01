@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="vi" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=36391&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Identity &amp; Access — Component Design# Tech stack: Keycloak · Golang · MongoDB
+Components# graph LR subgraph IAM[&#34;Identity &amp; Access&#34;] KC[&#34;Keycloak&#34;] US[&#34;User Service\n(Go &#43; MongoDB)&#34;] end KC --&gt;|user events| US Keycloak# Chịu trách nhiệm toàn bộ phần xác thực và phân quyền
+Xác thực người dùng (đăng nhập / đăng xuất) Phát hành và xác thực JWT token Quản lý phiên đăng nhập (session) Phân quyền theo role (RBAC) Đăng nhập qua mạng xã hội (Google, GitHub…) Quản lý realm và client User Service# Mở rộng dữ liệu người dùng ra ngoài những gì Keycloak lưu được
+">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:36391/docs/identity-access/">
+	<meta property="og:site_name" content="AI SaaS Documentation">
+	<meta property="og:title" content="AI SaaS Documentation">
+	<meta property="og:description" content="Identity &amp; Access — Component Design# Tech stack: Keycloak · Golang · MongoDB
+Components# graph LR subgraph IAM[&#34;Identity &amp; Access&#34;] KC[&#34;Keycloak&#34;] US[&#34;User Service\n(Go &#43; MongoDB)&#34;] end KC --&gt;|user events| US Keycloak# Chịu trách nhiệm toàn bộ phần xác thực và phân quyền
+Xác thực người dùng (đăng nhập / đăng xuất) Phát hành và xác thực JWT token Quản lý phiên đăng nhập (session) Phân quyền theo role (RBAC) Đăng nhập qua mạng xã hội (Google, GitHub…) Quản lý realm và client User Service# Mở rộng dữ liệu người dùng ra ngoài những gì Keycloak lưu được">
+	<meta property="og:locale" content="vi">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+
+
+	<meta itemprop="name" content="AI SaaS Documentation">
+	<meta itemprop="description" content="Identity &amp; Access — Component Design# Tech stack: Keycloak · Golang · MongoDB
+Components# graph LR subgraph IAM[&#34;Identity &amp; Access&#34;] KC[&#34;Keycloak&#34;] US[&#34;User Service\n(Go &#43; MongoDB)&#34;] end KC --&gt;|user events| US Keycloak# Chịu trách nhiệm toàn bộ phần xác thực và phân quyền
+Xác thực người dùng (đăng nhập / đăng xuất) Phát hành và xác thực JWT token Quản lý phiên đăng nhập (session) Phân quyền theo role (RBAC) Đăng nhập qua mạng xã hội (Google, GitHub…) Quản lý realm và client User Service# Mở rộng dữ liệu người dùng ra ngoài những gì Keycloak lưu được">
+	<meta itemprop="wordCount" content="147">
+
+<title>Identity Access • AI SaaS Documentation</title>
+<link rel="icon" href="/favicon.png" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:36391/docs/identity-access/">
+<link rel="stylesheet" href="/book.min.98c83e4c8e1c8661368bcb29bbaf4dcc9d31b8164f76aae322d82d86a9750c65.css" integrity="sha256-mMg&#43;TI4chmE2i8spu69NzJ0xuBZPdqrjItgthql1DGU=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.58bca301e28fe6976beeebefda750f7de4fb3f31141565fbcf3c7f0d2a48782e.js" integrity="sha256-WLyjAeKP5pdr7uvv2nUPfeT7PzEUFWX7zzx/DSpIeC4=" crossorigin="anonymous"></script>
+
+  
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<h2 class="book-brand">
+  <a class="flex align-center" href="/"><span>AI SaaS Documentation</span>
+  </a>
+</h2>
+
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/admin/" class="">
+      Admin</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/audit-log/" class="">
+      Audit Log</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/chatbot/" class="">
+      Chatbot</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/identity-access/" class="active">
+      Identity Access</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/knowledge-management/" class="">
+      Knowledge Management</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/notification/" class="">
+      Notification</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/observability/" class="">
+      Observability</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/phase1-overview/" class="">
+      Phase1 Overview</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/phase1-risk/" class="">
+      Phase1 Risk</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/phase1-sprint-plan/" class="">
+      Phase1 Sprint Plan</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/search/" class="">
+      Search</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/tenant-management/" class="">
+      Tenant Management</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>Identity Access</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#components">Components</a></li>
+    <li><a href="#keycloak">Keycloak</a></li>
+    <li><a href="#user-service">User Service</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="identity--access--component-design">Identity &amp; Access — Component Design<a class="anchor" href="#identity--access--component-design">#</a></h1>
+<p><strong>Tech stack:</strong> Keycloak · Golang · MongoDB</p>
+<hr>
+<h2 id="components">Components<a class="anchor" href="#components">#</a></h2>
+<pre class="mermaid">graph LR
+    subgraph IAM[&#34;Identity &amp; Access&#34;]
+        KC[&#34;Keycloak&#34;]
+        US[&#34;User Service\n(Go + MongoDB)&#34;]
+    end
+
+    KC --&gt;|user events| US</pre><script src="/mermaid.min.js"></script><script>mermaid.initialize({"flowchart":{"useMaxWidth":true},"theme":"default"})</script><hr>
+<h2 id="keycloak">Keycloak<a class="anchor" href="#keycloak">#</a></h2>
+<blockquote class='book-hint '>
+<p>Chịu trách nhiệm toàn bộ phần xác thực và phân quyền</p>
+</blockquote><ul>
+<li>Xác thực người dùng (đăng nhập / đăng xuất)</li>
+<li>Phát hành và xác thực JWT token</li>
+<li>Quản lý phiên đăng nhập (session)</li>
+<li>Phân quyền theo role (RBAC)</li>
+<li>Đăng nhập qua mạng xã hội (Google, GitHub…)</li>
+<li>Quản lý realm và client</li>
+</ul>
+<hr>
+<h2 id="user-service">User Service<a class="anchor" href="#user-service">#</a></h2>
+<blockquote class='book-hint '>
+<p>Mở rộng dữ liệu người dùng ra ngoài những gì Keycloak lưu được</p>
+</blockquote><ul>
+<li>Lưu trữ thông tin profile mở rộng (avatar, bio, timezone…)</li>
+<li>Quản lý tùy chọn cá nhân (theme, ngôn ngữ, cài đặt thông báo)</li>
+<li>Lưu metadata theo tenant</li>
+<li>Cung cấp API cho các service khác tra cứu thông tin user</li>
+<li>Đồng bộ trạng thái user từ Keycloak (tạo, cập nhật, xóa)</li>
+</ul>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/docs/chatbot/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>Chatbot</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/docs/knowledge-management/" class="flex align-center">
+        <span>Knowledge Management</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#components">Components</a></li>
+    <li><a href="#keycloak">Keycloak</a></li>
+    <li><a href="#user-service">User Service</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

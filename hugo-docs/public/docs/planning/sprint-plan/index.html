@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="vi" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1314&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Sprint Plan — On-Premise First → SaaS# Team: 3 BE · 3 FE · 2 Tester · 2 BA · Sprint = 2 tuần# Cấu trúc Team# Role Thành viên Phụ trách BE1 Dev1 IAM, Audit, Subscription BE2 Dev2 Tenant, Admin, Config BE3 Dev3 Chatbot, Search, Notification FE1 Dev4 IAM UI, Subscription UI FE2 Dev5 Tenant UI, Admin UI FE3 Dev6 Chatbot UI, Search UI QA Tester1, Tester2 Test plan, Execution BA BA1, BA2 Requirements, Stories, Mockups, AC Open-source giảm code# Thay vì tự build Dùng Tiết kiệm Auth &#43; Token &#43; RBAC Service Keycloak ~3 services API Gateway &#43; Rate Limit Traefik ~2 services Đề xuất Resource — Infra team cung cấp# Resource Dùng cho Cần từ Keycloak IAM Sprint 0 Traefik API Gateway Sprint 0 MongoDB User, Tenant, Audit Sprint 1 Redis Session cache Sprint 1 Kafka Event Bus Sprint 1 MinIO Document Storage Sprint 2 PHASE 1 — On-Premise (Sprint 0–4 · 10 tuần)# On-premise không cần Subscription/Payment. Quản lý license bằng key đơn giản, invoice thủ công.
+">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:1314/docs/planning/sprint-plan/">
+	<meta property="og:site_name" content="AI SaaS Documentation">
+	<meta property="og:title" content="Sprint Plan">
+	<meta property="og:description" content="Sprint Plan — On-Premise First → SaaS# Team: 3 BE · 3 FE · 2 Tester · 2 BA · Sprint = 2 tuần# Cấu trúc Team# Role Thành viên Phụ trách BE1 Dev1 IAM, Audit, Subscription BE2 Dev2 Tenant, Admin, Config BE3 Dev3 Chatbot, Search, Notification FE1 Dev4 IAM UI, Subscription UI FE2 Dev5 Tenant UI, Admin UI FE3 Dev6 Chatbot UI, Search UI QA Tester1, Tester2 Test plan, Execution BA BA1, BA2 Requirements, Stories, Mockups, AC Open-source giảm code# Thay vì tự build Dùng Tiết kiệm Auth &#43; Token &#43; RBAC Service Keycloak ~3 services API Gateway &#43; Rate Limit Traefik ~2 services Đề xuất Resource — Infra team cung cấp# Resource Dùng cho Cần từ Keycloak IAM Sprint 0 Traefik API Gateway Sprint 0 MongoDB User, Tenant, Audit Sprint 1 Redis Session cache Sprint 1 Kafka Event Bus Sprint 1 MinIO Document Storage Sprint 2 PHASE 1 — On-Premise (Sprint 0–4 · 10 tuần)# On-premise không cần Subscription/Payment. Quản lý license bằng key đơn giản, invoice thủ công.">
+	<meta property="og:locale" content="vi">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+
+
+	<meta itemprop="name" content="Sprint Plan">
+	<meta itemprop="description" content="Sprint Plan — On-Premise First → SaaS# Team: 3 BE · 3 FE · 2 Tester · 2 BA · Sprint = 2 tuần# Cấu trúc Team# Role Thành viên Phụ trách BE1 Dev1 IAM, Audit, Subscription BE2 Dev2 Tenant, Admin, Config BE3 Dev3 Chatbot, Search, Notification FE1 Dev4 IAM UI, Subscription UI FE2 Dev5 Tenant UI, Admin UI FE3 Dev6 Chatbot UI, Search UI QA Tester1, Tester2 Test plan, Execution BA BA1, BA2 Requirements, Stories, Mockups, AC Open-source giảm code# Thay vì tự build Dùng Tiết kiệm Auth &#43; Token &#43; RBAC Service Keycloak ~3 services API Gateway &#43; Rate Limit Traefik ~2 services Đề xuất Resource — Infra team cung cấp# Resource Dùng cho Cần từ Keycloak IAM Sprint 0 Traefik API Gateway Sprint 0 MongoDB User, Tenant, Audit Sprint 1 Redis Session cache Sprint 1 Kafka Event Bus Sprint 1 MinIO Document Storage Sprint 2 PHASE 1 — On-Premise (Sprint 0–4 · 10 tuần)# On-premise không cần Subscription/Payment. Quản lý license bằng key đơn giản, invoice thủ công.">
+	<meta itemprop="wordCount" content="1559">
+
+<title>Sprint Plan • AI SaaS Documentation</title>
+<link rel="icon" href="/favicon.png" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:1314/docs/planning/sprint-plan/">
+<link rel="stylesheet" href="/book.min.98c83e4c8e1c8661368bcb29bbaf4dcc9d31b8164f76aae322d82d86a9750c65.css" integrity="sha256-mMg&#43;TI4chmE2i8spu69NzJ0xuBZPdqrjItgthql1DGU=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.2a5aa5b4c8587f0eebc1bb7e3b139a03d1dea56d9bd31c195f2667433cdcf3af.js" integrity="sha256-KlqltMhYfw7rwbt&#43;OxOaA9HepW2b0xwZXyZnQzzc868=" crossorigin="anonymous"></script>
+
+  
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<h2 class="book-brand">
+  <a class="flex align-center" href="/"><span>AI SaaS Documentation</span>
+  </a>
+</h2>
+
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Overview</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/overview/domain-architecture/" class="">
+      Domain Architecture</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Thiết kế</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/admin/" class="">
+      Admin</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/audit-log/" class="">
+      Audit Log</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/chatbot/" class="">
+      Chatbot</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/identity-access/" class="">
+      Identity Access</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/knowledge-management/" class="">
+      Knowledge Management</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/notification/" class="">
+      Notification</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/observability/" class="">
+      Observability</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/search/" class="">
+      Search</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/design/tenant-management/" class="">
+      Tenant Management</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a>
+      Kế hoạch</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/agile-charter/" class="">
+      Agile Charter</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/product-roadmap/" class="">
+      Product Roadmap</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/release-plan/" class="">
+      Release Plan</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/risk-register/" class="">
+      Risk Register</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/sprint-plan/" class="active">
+      Sprint Plan</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/" class="">
+      Phase 1</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/overview/" class="">
+      Overview</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/risk/" class="">
+      Risk</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/planning/phase1/sprint-plan/" class="">
+      Sprint Plan</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>Sprint Plan</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#team-3-be--3-fe--2-tester--2-ba--sprint--2-tuần">Team: 3 BE · 3 FE · 2 Tester · 2 BA · Sprint = 2 tuần</a></li>
+    <li><a href="#cấu-trúc-team">Cấu trúc Team</a></li>
+    <li><a href="#open-source-giảm-code">Open-source giảm code</a></li>
+    <li><a href="#đề-xuất-resource--infra-team-cung-cấp">Đề xuất Resource — Infra team cung cấp</a></li>
+  </ul>
+
+  <ul>
+    <li><a href="#sprint-0--setup-tuần-12">Sprint 0 — Setup (Tuần 1–2)</a></li>
+    <li><a href="#sprint-1--iam--tenant--chatbot-core-tuần-34">Sprint 1 — IAM + Tenant + Chatbot Core (Tuần 3–4)</a>
+      <ul>
+        <li></li>
+      </ul>
+    </li>
+    <li><a href="#sprint-2--document--search--chatbot-enhancement-tuần-56">Sprint 2 — Document + Search + Chatbot Enhancement (Tuần 5–6)</a>
+      <ul>
+        <li></li>
+      </ul>
+    </li>
+    <li><a href="#sprint-3--admin--audit--observability-tuần-78">Sprint 3 — Admin + Audit + Observability (Tuần 7–8)</a>
+      <ul>
+        <li></li>
+      </ul>
+    </li>
+    <li><a href="#sprint-4--stabilization--on-premise-launch-tuần-910">Sprint 4 — Stabilization → On-Premise Launch (Tuần 9–10)</a></li>
+  </ul>
+
+  <ul>
+    <li><a href="#sprint-5--subscription--payment--notification-tuần-1112">Sprint 5 — Subscription + Payment + Notification (Tuần 11–12)</a></li>
+    <li><a href="#sprint-6--self-service-onboarding--rate-limit-per-plan-tuần-1314">Sprint 6 — Self-service Onboarding + Rate Limit per Plan (Tuần 13–14)</a></li>
+    <li><a href="#sprint-7--analytics--saas-admin-tuần-1516">Sprint 7 — Analytics + SaaS Admin (Tuần 15–16)</a></li>
+    <li><a href="#sprint-8--stabilization--saas-launch-tuần-1718">Sprint 8 — Stabilization → SaaS Launch (Tuần 17–18)</a></li>
+    <li><a href="#timeline-tổng-quan">Timeline tổng quan</a></li>
+    <li><a href="#risk-register">Risk Register</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="sprint-plan--on-premise-first--saas">Sprint Plan — On-Premise First → SaaS<a class="anchor" href="#sprint-plan--on-premise-first--saas">#</a></h1>
+<h2 id="team-3-be--3-fe--2-tester--2-ba--sprint--2-tuần">Team: 3 BE · 3 FE · 2 Tester · 2 BA · Sprint = 2 tuần<a class="anchor" href="#team-3-be--3-fe--2-tester--2-ba--sprint--2-tu%e1%ba%a7n">#</a></h2>
+<hr>
+<h2 id="cấu-trúc-team">Cấu trúc Team<a class="anchor" href="#c%e1%ba%a5u-tr%c3%bac-team">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Role</th>
+					<th>Thành viên</th>
+					<th>Phụ trách</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>BE1</strong></td>
+					<td>Dev1</td>
+					<td>IAM, Audit, Subscription</td>
+			</tr>
+			<tr>
+					<td><strong>BE2</strong></td>
+					<td>Dev2</td>
+					<td>Tenant, Admin, Config</td>
+			</tr>
+			<tr>
+					<td><strong>BE3</strong></td>
+					<td>Dev3</td>
+					<td>Chatbot, Search, Notification</td>
+			</tr>
+			<tr>
+					<td><strong>FE1</strong></td>
+					<td>Dev4</td>
+					<td>IAM UI, Subscription UI</td>
+			</tr>
+			<tr>
+					<td><strong>FE2</strong></td>
+					<td>Dev5</td>
+					<td>Tenant UI, Admin UI</td>
+			</tr>
+			<tr>
+					<td><strong>FE3</strong></td>
+					<td>Dev6</td>
+					<td>Chatbot UI, Search UI</td>
+			</tr>
+			<tr>
+					<td><strong>QA</strong></td>
+					<td>Tester1, Tester2</td>
+					<td>Test plan, Execution</td>
+			</tr>
+			<tr>
+					<td><strong>BA</strong></td>
+					<td>BA1, BA2</td>
+					<td>Requirements, Stories, Mockups, AC</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="open-source-giảm-code">Open-source giảm code<a class="anchor" href="#open-source-gi%e1%ba%a3m-code">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Thay vì tự build</th>
+					<th>Dùng</th>
+					<th>Tiết kiệm</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Auth + Token + RBAC Service</td>
+					<td><strong>Keycloak</strong></td>
+					<td>~3 services</td>
+			</tr>
+			<tr>
+					<td>API Gateway + Rate Limit</td>
+					<td><strong>Traefik</strong></td>
+					<td>~2 services</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="đề-xuất-resource--infra-team-cung-cấp">Đề xuất Resource — Infra team cung cấp<a class="anchor" href="#%c4%91%e1%bb%81-xu%e1%ba%a5t-resource--infra-team-cung-c%e1%ba%a5p">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Resource</th>
+					<th>Dùng cho</th>
+					<th>Cần từ</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Keycloak</td>
+					<td>IAM</td>
+					<td>Sprint 0</td>
+			</tr>
+			<tr>
+					<td>Traefik</td>
+					<td>API Gateway</td>
+					<td>Sprint 0</td>
+			</tr>
+			<tr>
+					<td>MongoDB</td>
+					<td>User, Tenant, Audit</td>
+					<td>Sprint 1</td>
+			</tr>
+			<tr>
+					<td>Redis</td>
+					<td>Session cache</td>
+					<td>Sprint 1</td>
+			</tr>
+			<tr>
+					<td>Kafka</td>
+					<td>Event Bus</td>
+					<td>Sprint 1</td>
+			</tr>
+			<tr>
+					<td>MinIO</td>
+					<td>Document Storage</td>
+					<td>Sprint 2</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h1 id="phase-1--on-premise-sprint-04--10-tuần">PHASE 1 — On-Premise (Sprint 0–4 · 10 tuần)<a class="anchor" href="#phase-1--on-premise-sprint-04--10-tu%e1%ba%a7n">#</a></h1>
+<blockquote class='book-hint '>
+<p>On-premise không cần Subscription/Payment. Quản lý license bằng key đơn giản, invoice thủ công.</p>
+</blockquote><hr>
+<h2 id="sprint-0--setup-tuần-12">Sprint 0 — Setup (Tuần 1–2)<a class="anchor" href="#sprint-0--setup-tu%e1%ba%a7n-12">#</a></h2>
+<p><strong>Goal:</strong> Môi trường sẵn sàng, Keycloak + Traefik cấu hình xong</p>
+<table>
+	<thead>
+			<tr>
+					<th>Who</th>
+					<th>Task</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>BE1</td>
+					<td>Cấu hình Keycloak: realm, clients, roles, Protocol Mapper <code>tenant_id</code></td>
+			</tr>
+			<tr>
+					<td>BE2</td>
+					<td>Cấu hình Traefik: routing, JWT middleware</td>
+			</tr>
+			<tr>
+					<td>BE3</td>
+					<td>Setup monorepo, CI/CD pipeline</td>
+			</tr>
+			<tr>
+					<td>FE1</td>
+					<td>Setup Next.js, component library</td>
+			</tr>
+			<tr>
+					<td>FE2</td>
+					<td>Design system, shared components</td>
+			</tr>
+			<tr>
+					<td>FE3</td>
+					<td>State management, API client, auth guard</td>
+			</tr>
+			<tr>
+					<td>BA1</td>
+					<td>Stories Sprint 1 — IAM + Tenant + Chatbot</td>
+			</tr>
+			<tr>
+					<td>BA2</td>
+					<td>Mockup: Login, Onboarding wizard, Chat UI</td>
+			</tr>
+			<tr>
+					<td>Tester1</td>
+					<td>Test Strategy, framework setup</td>
+			</tr>
+			<tr>
+					<td>Tester2</td>
+					<td>Test data plan</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>Definition of Done:</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Keycloak: login → JWT có <code>tenant_id</code> claim</li>
+<li><input disabled="" type="checkbox"> Traefik: request không có JWT → 401</li>
+<li><input disabled="" type="checkbox"> CI/CD pipeline xanh</li>
+</ul>
+<hr>
+<h2 id="sprint-1--iam--tenant--chatbot-core-tuần-34">Sprint 1 — IAM + Tenant + Chatbot Core (Tuần 3–4)<a class="anchor" href="#sprint-1--iam--tenant--chatbot-core-tu%e1%ba%a7n-34">#</a></h2>
+<p><strong>Goal:</strong> 3 domain ưu tiên chạy song song</p>
+<pre tabindex="0"><code>BE1  ──── User Service (IAM)      ────►
+BE2  ──── Tenant Management       ────►
+BE3  ──── Chatbot Core            ────►
+FE1  ──── IAM UI                  ────►
+FE2  ──── Tenant UI               ────►
+FE3  ──── Chat UI                 ────►</code></pre><h4 id="be1--user-service-go--mongodb">BE1 — User Service (Go + MongoDB)<a class="anchor" href="#be1--user-service-go--mongodb">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>CRUD profile, avatar, bio, timezone</td>
+					<td>8</td>
+			</tr>
+			<tr>
+					<td>Preference Service: theme, language</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td>Sync Keycloak events → User Service</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td>Internal API: lookup user theo keycloak_id</td>
+					<td>3</td>
+			</tr>
+			<tr>
+					<td><strong>Total</strong></td>
+					<td><strong>21</strong></td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="be2--tenant-management-java--mongodb">BE2 — Tenant Management (Java + MongoDB)<a class="anchor" href="#be2--tenant-management-java--mongodb">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Tenant Service: CRUD tenant, metadata, lifecycle</td>
+					<td>8</td>
+			</tr>
+			<tr>
+					<td>Onboarding Service: provisioning workflow tự động</td>
+					<td>8</td>
+			</tr>
+			<tr>
+					<td>Isolation Service: enforce tenant_id trên mọi query</td>
+					<td>8</td>
+			</tr>
+			<tr>
+					<td><strong>Total</strong></td>
+					<td><strong>24</strong></td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="be3--chatbot-core">BE3 — Chatbot Core<a class="anchor" href="#be3--chatbot-core">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Chatbot Service: session management, conversation routing</td>
+					<td>8</td>
+			</tr>
+			<tr>
+					<td>NLP Service: intent detection (LLM API)</td>
+					<td>8</td>
+			</tr>
+			<tr>
+					<td>Session Service: context, TTL, tenant isolation</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td><strong>Total</strong></td>
+					<td><strong>21</strong></td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="fe1--iam-ui">FE1 — IAM UI<a class="anchor" href="#fe1--iam-ui">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Profile page, avatar upload</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td>Preference settings</td>
+					<td>3</td>
+			</tr>
+			<tr>
+					<td><strong>Total</strong></td>
+					<td><strong>8</strong></td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="fe2--tenant-ui">FE2 — Tenant UI<a class="anchor" href="#fe2--tenant-ui">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Onboarding wizard</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td>Tenant settings page</td>
+					<td>3</td>
+			</tr>
+			<tr>
+					<td><strong>Total</strong></td>
+					<td><strong>8</strong></td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="fe3--chat-ui">FE3 — Chat UI<a class="anchor" href="#fe3--chat-ui">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Chat UI: bubble, typing indicator, session list</td>
+					<td>8</td>
+			</tr>
+			<tr>
+					<td><strong>Total</strong></td>
+					<td><strong>8</strong></td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="ba--chuẩn-bị-sprint-2">BA → chuẩn bị Sprint 2<a class="anchor" href="#ba--chu%e1%ba%a9n-b%e1%bb%8b-sprint-2">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>Output</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>BA1: Stories Sprint 2 — Document + Search + Chatbot Enh</td>
+					<td>30+ stories, AC</td>
+			</tr>
+			<tr>
+					<td>BA2: Mockup Document UI, Search UI</td>
+					<td>Figma</td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="tester">Tester<a class="anchor" href="#tester">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Tester1: Test Keycloak flows</td>
+			</tr>
+			<tr>
+					<td>Tester2: Test User Service, Tenant isolation, Chatbot basic</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>Definition of Done:</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Login → profile tự tạo</li>
+<li><input disabled="" type="checkbox"> Tạo tenant → provisioning &lt; 30s</li>
+<li><input disabled="" type="checkbox"> Cross-tenant query bị chặn</li>
+<li><input disabled="" type="checkbox"> Chatbot trả lời ≤ 3s</li>
+</ul>
+<hr>
+<h2 id="sprint-2--document--search--chatbot-enhancement-tuần-56">Sprint 2 — Document + Search + Chatbot Enhancement (Tuần 5–6)<a class="anchor" href="#sprint-2--document--search--chatbot-enhancement-tu%e1%ba%a7n-56">#</a></h2>
+<p><strong>Goal:</strong> Core product features song song</p>
+<pre tabindex="0"><code>BE1  ──── Document Management     ────►
+BE2  ──── Search Proxy          ────►
+BE3  ──── Chatbot Enhancement     ────►
+FE1  ──── Document UI             ────►
+FE2  ──── Search UI               ────►
+FE3  ──── Chatbot Enhancement UI  ────►</code></pre><h4 id="be1--document-management">BE1 — Document Management<a class="anchor" href="#be1--document-management">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Document Service: CRUD, metadata, ACL theo tenant</td>
+					<td>8</td>
+			</tr>
+			<tr>
+					<td>Storage Service: upload/download MinIO</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td>Version Service: lưu version, rollback</td>
+					<td>8</td>
+			</tr>
+			<tr>
+					<td><strong>Total</strong></td>
+					<td><strong>21</strong></td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="be2--search-proxy">BE2 — Search Proxy<a class="anchor" href="#be2--search-proxy">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Search Proxy: tự build, gọi cls AI API, chuẩn hoá request/response</td>
+					<td>8</td>
+			</tr>
+			<tr>
+					<td>Indexer: auto-index Document</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td>Index isolation per tenant</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td><strong>Total</strong></td>
+					<td><strong>18</strong></td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="be3--chatbot-enhancement">BE3 — Chatbot Enhancement<a class="anchor" href="#be3--chatbot-enhancement">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Fallback handler</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td>Human handoff: escalate sang agent</td>
+					<td>8</td>
+			</tr>
+			<tr>
+					<td>Knowledge base: tìm trong Document để trả lời</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td><strong>Total</strong></td>
+					<td><strong>18</strong></td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="fe1--document-ui">FE1 — Document UI<a class="anchor" href="#fe1--document-ui">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Document list, upload, viewer, version history</td>
+					<td>8</td>
+			</tr>
+			<tr>
+					<td><strong>Total</strong></td>
+					<td><strong>8</strong></td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="fe2--search-ui">FE2 — Search UI<a class="anchor" href="#fe2--search-ui">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Search bar, results, highlight, filter</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td><strong>Total</strong></td>
+					<td><strong>5</strong></td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="fe3--chatbot-enhancement-ui">FE3 — Chatbot Enhancement UI<a class="anchor" href="#fe3--chatbot-enhancement-ui">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Handoff UI, escalation status</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td><strong>Total</strong></td>
+					<td><strong>5</strong></td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="ba--chuẩn-bị-sprint-3">BA → chuẩn bị Sprint 3<a class="anchor" href="#ba--chu%e1%ba%a9n-b%e1%bb%8b-sprint-3">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>Output</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>BA1: Stories Sprint 3 — Admin + Audit</td>
+					<td>25+ stories, AC</td>
+			</tr>
+			<tr>
+					<td>BA2: UAT scenarios (10 kịch bản)</td>
+					<td>UAT plan</td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="tester-1">Tester<a class="anchor" href="#tester-1">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Tester1: Regression Sprint 1</td>
+			</tr>
+			<tr>
+					<td>Tester2: Test Document, Search, Chatbot Enhancement</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>Definition of Done:</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Upload ≤ 100MB, rollback đúng</li>
+<li><input disabled="" type="checkbox"> Search ≤ 500ms, cross-tenant isolation</li>
+<li><input disabled="" type="checkbox"> Chatbot fallback không để trống</li>
+<li><input disabled="" type="checkbox"> Sprint 1 — 0 critical bug</li>
+</ul>
+<hr>
+<h2 id="sprint-3--admin--audit--observability-tuần-78">Sprint 3 — Admin + Audit + Observability (Tuần 7–8)<a class="anchor" href="#sprint-3--admin--audit--observability-tu%e1%ba%a7n-78">#</a></h2>
+<p><strong>Goal:</strong> Operator vận hành được platform, system monitoring đầy đủ</p>
+<pre tabindex="0"><code>BE1  ──── Audit Log               ────►
+BE2  ──── Admin Portal (Node.js)  ────►
+BE3  ──── Observability           ────►
+FE1  ──── Audit UI                ────►
+FE2  ──── Admin UI                ────►
+FE3  ──── Bug fix + polish        ────►</code></pre><h4 id="be1--audit-log">BE1 — Audit Log<a class="anchor" href="#be1--audit-log">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Audit Service: thu thập user action event</td>
+					<td>8</td>
+			</tr>
+			<tr>
+					<td>Log Store: immutable append-only</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td>Query API: filter theo user/tenant/action/time</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td><strong>Total</strong></td>
+					<td><strong>18</strong></td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="be2--admin-portal-nodejs">BE2 — Admin Portal (Node.js)<a class="anchor" href="#be2--admin-portal-nodejs">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Dashboard metrics API</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td>User Management: lock/unlock/reset/impersonate xuyên tenant</td>
+					<td>8</td>
+			</tr>
+			<tr>
+					<td>Config Service: global config, override per tenant</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td>Feature Flag Service: bật/tắt theo tenant/user/%</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td><strong>Total</strong></td>
+					<td><strong>23</strong></td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="be3--observability">BE3 — Observability<a class="anchor" href="#be3--observability">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>OpenTelemetry → Jaeger (tracing)</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td>Prometheus metrics + Grafana dashboards</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td>Alerting rules (service down, high latency)</td>
+					<td>3</td>
+			</tr>
+			<tr>
+					<td><strong>Total</strong></td>
+					<td><strong>13</strong></td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="fe1--audit-ui">FE1 — Audit UI<a class="anchor" href="#fe1--audit-ui">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Audit log viewer: table, filter, export CSV</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td><strong>Total</strong></td>
+					<td><strong>5</strong></td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="fe2--admin-ui">FE2 — Admin UI<a class="anchor" href="#fe2--admin-ui">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Admin Dashboard, User Management UI</td>
+					<td>8</td>
+			</tr>
+			<tr>
+					<td>Config UI, Feature Flag UI</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td><strong>Total</strong></td>
+					<td><strong>13</strong></td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="fe3--bug-fix--polish">FE3 — Bug fix + Polish<a class="anchor" href="#fe3--bug-fix--polish">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Bug fixes Sprint 1-2 backlog</td>
+					<td>8</td>
+			</tr>
+			<tr>
+					<td>UX polish: loading, empty states, error messages</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td><strong>Total</strong></td>
+					<td><strong>13</strong></td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="tester-2">Tester<a class="anchor" href="#tester-2">#</a></h4>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Tester1: Regression Sprint 2</td>
+			</tr>
+			<tr>
+					<td>Tester2: Test Admin, Audit, UAT execution</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>Definition of Done:</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Admin dashboard real-time ≤ 30s</li>
+<li><input disabled="" type="checkbox"> Lock user → logout ngay</li>
+<li><input disabled="" type="checkbox"> Audit log immutable</li>
+<li><input disabled="" type="checkbox"> Sprint 2 — 0 critical bug</li>
+</ul>
+<hr>
+<h2 id="sprint-4--stabilization--on-premise-launch-tuần-910">Sprint 4 — Stabilization → On-Premise Launch (Tuần 9–10)<a class="anchor" href="#sprint-4--stabilization--on-premise-launch-tu%e1%ba%a7n-910">#</a></h2>
+<p><strong>Goal:</strong> On-Premise v1.0 release-ready</p>
+<table>
+	<thead>
+			<tr>
+					<th>Who</th>
+					<th>Task</th>
+					<th>SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>All BE</td>
+					<td>Bug fixes từ UAT + regression</td>
+					<td>12</td>
+			</tr>
+			<tr>
+					<td>All BE</td>
+					<td>Security hardening (CORS, CSP, input validation)</td>
+					<td>8</td>
+			</tr>
+			<tr>
+					<td>All FE</td>
+					<td>Bug fixes + responsive</td>
+					<td>8</td>
+			</tr>
+			<tr>
+					<td>Tester</td>
+					<td>Load test: 1000 concurrent users, p95 &lt; 500ms</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td>Tester</td>
+					<td>E2E regression toàn bộ</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td>BE2</td>
+					<td>Backup &amp; restore script</td>
+					<td>3</td>
+			</tr>
+			<tr>
+					<td>BA</td>
+					<td>Deployment guide, release notes</td>
+					<td>3</td>
+			</tr>
+			<tr>
+					<td><strong>Total</strong></td>
+					<td></td>
+					<td><strong>~44 SP</strong></td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>Launch Criteria:</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> 0 Critical, 0 High bug</li>
+<li><input disabled="" type="checkbox"> UAT: 10/10 kịch bản passed</li>
+<li><input disabled="" type="checkbox"> Security: OWASP Top 10 OK</li>
+<li><input disabled="" type="checkbox"> <strong>→ On-Premise v1.0 LAUNCH</strong></li>
+</ul>
+<hr>
+<h1 id="phase-2--saas-sprint-58--8-tuần">PHASE 2 — SaaS (Sprint 5–8 · 8 tuần)<a class="anchor" href="#phase-2--saas-sprint-58--8-tu%e1%ba%a7n">#</a></h1>
+<blockquote class='book-hint '>
+<p>Bổ sung lớp monetization + self-service lên trên nền on-premise đã ổn định.</p>
+</blockquote><hr>
+<h2 id="sprint-5--subscription--payment--notification-tuần-1112">Sprint 5 — Subscription + Payment + Notification (Tuần 11–12)<a class="anchor" href="#sprint-5--subscription--payment--notification-tu%e1%ba%a7n-1112">#</a></h2>
+<blockquote class='book-hint '>
+<p>Notification là <strong>cross-domain shared service</strong> — build cùng lúc với Subscription/Payment vì các domain này cần gửi thông báo ngay.</p>
+</blockquote><pre tabindex="0"><code>BE1  ──── Subscription &amp; Plan     ────►
+BE2  ──── Payment &amp; Billing       ────►
+BE3  ──── Notification (cross-domain) ──►   ← shared, không phải domain riêng
+FE1  ──── Plan selection UI       ────►
+FE2  ──── Payment UI              ────►
+FE3  ──── Notification settings UI ───►</code></pre><table>
+	<thead>
+			<tr>
+					<th>BE1</th>
+					<th>Plan Service, Trial Service, Upgrade Service</th>
+					<th>18 SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>BE2</td>
+					<td>Payment Gateway, Billing, Invoice</td>
+					<td>18 SP</td>
+			</tr>
+			<tr>
+					<td>BE3</td>
+					<td>Email Service, Webhook Service, Notification router</td>
+					<td>18 SP</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>Definition of Done:</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> Trial 14 ngày → tự hết hạn</li>
+<li><input disabled="" type="checkbox"> Thanh toán Stripe thành công → subscription active</li>
+<li><input disabled="" type="checkbox"> Invoice gửi tự động qua email (Notification cross-domain)</li>
+</ul>
+<hr>
+<h2 id="sprint-6--self-service-onboarding--rate-limit-per-plan-tuần-1314">Sprint 6 — Self-service Onboarding + Rate Limit per Plan (Tuần 13–14)<a class="anchor" href="#sprint-6--self-service-onboarding--rate-limit-per-plan-tu%e1%ba%a7n-1314">#</a></h2>
+<pre tabindex="0"><code>BE1  ──── Self-service signup flow ────►
+BE2  ──── Rate limit per plan tier ────►
+BE3  ──── Quota enforcement       ────►
+FE1  ──── Signup + onboarding UI  ────►
+FE2  ──── Subscription status UI  ────►
+FE3  ──── In-app notification     ────►</code></pre><p><strong>Definition of Done:</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> User tự signup → trial tự động → không cần can thiệp tay</li>
+<li><input disabled="" type="checkbox"> Free plan bị rate limit đúng, Pro không bị</li>
+<li><input disabled="" type="checkbox"> Quota vượt → block + notify user</li>
+</ul>
+<hr>
+<h2 id="sprint-7--analytics--saas-admin-tuần-1516">Sprint 7 — Analytics + SaaS Admin (Tuần 15–16)<a class="anchor" href="#sprint-7--analytics--saas-admin-tu%e1%ba%a7n-1516">#</a></h2>
+<pre tabindex="0"><code>BE1  ──── Analytics Service       ────►
+BE2  ──── SaaS Admin dashboard    ────►
+BE3  ──── Report + Export         ────►</code></pre><p><strong>Definition of Done:</strong></p>
+<ul>
+<li><input disabled="" type="checkbox"> SaaS admin thấy MRR, churn, tenant health</li>
+<li><input disabled="" type="checkbox"> Tenant admin thấy usage analytics của team mình</li>
+</ul>
+<hr>
+<h2 id="sprint-8--stabilization--saas-launch-tuần-1718">Sprint 8 — Stabilization → SaaS Launch (Tuần 17–18)<a class="anchor" href="#sprint-8--stabilization--saas-launch-tu%e1%ba%a7n-1718">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Task</th>
+					<th>SP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Bug fixes + regression</td>
+					<td>15</td>
+			</tr>
+			<tr>
+					<td>Load test: 1000 concurrent users</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td>Security audit</td>
+					<td>5</td>
+			</tr>
+			<tr>
+					<td>VNPay / MoMo integration</td>
+					<td>8</td>
+			</tr>
+			<tr>
+					<td><strong>→ SaaS v1.0 LAUNCH</strong></td>
+					<td></td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="timeline-tổng-quan">Timeline tổng quan<a class="anchor" href="#timeline-t%e1%bb%95ng-quan">#</a></h2>
+<pre tabindex="0"><code>── PHASE 1: ON-PREMISE ──────────────────────────────────
+Tuần 1–2    Sprint 0    Setup
+            ┌──────────────────────────────┐
+Tuần 3–4    Sprint 1    │ IAM  │ Tenant │ Chatbot Core │
+            └──────────────────────────────┘
+            ┌──────────────────────────────┐
+Tuần 5–6    Sprint 2    │ Doc  │ Search │ Chatbot Enh  │
+            └──────────────────────────────┘
+            ┌──────────────────────────────┐
+Tuần 7–8    Sprint 3    │ Audit│ Admin  │ Observ.      │
+            └──────────────────────────────┘
+Tuần 9–10   Sprint 4    Stabilization → ★ On-Premise v1.0
+
+── PHASE 2: SAAS ────────────────────────────────────────
+Tuần 11–12  Sprint 5    Subscription + Payment + Notification
+Tuần 13–14  Sprint 6    Self-service + Rate Limit per Plan
+Tuần 15–16  Sprint 7    Analytics + SaaS Admin
+Tuần 17–18  Sprint 8    Stabilization → ★ SaaS v1.0</code></pre><hr>
+<h2 id="risk-register">Risk Register<a class="anchor" href="#risk-register">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Rủi ro</th>
+					<th>Xác suất</th>
+					<th>Impact</th>
+					<th>Giảm thiểu</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Dependency block giữa track song song</td>
+					<td>Cao</td>
+					<td>Trung bình</td>
+					<td>Dùng mock/stub, integrate cuối sprint</td>
+			</tr>
+			<tr>
+					<td>Tenant isolation bug → data leak</td>
+					<td>Thấp</td>
+					<td>Rất cao</td>
+					<td>Bắt buộc filter tenant_id ở repo layer</td>
+			</tr>
+			<tr>
+					<td>Chatbot LLM latency cao</td>
+					<td>Cao</td>
+					<td>Cao</td>
+					<td>Timeout + fallback, async</td>
+			</tr>
+			<tr>
+					<td>Phase 2 scope creep</td>
+					<td>Cao</td>
+					<td>Cao</td>
+					<td>Freeze scope Phase 2 trước Sprint 5</td>
+			</tr>
+	</tbody>
+</table>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/docs/planning/risk-register/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>Risk Register</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/docs/planning/phase1/" class="flex align-center">
+        <span>Phase 1</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#team-3-be--3-fe--2-tester--2-ba--sprint--2-tuần">Team: 3 BE · 3 FE · 2 Tester · 2 BA · Sprint = 2 tuần</a></li>
+    <li><a href="#cấu-trúc-team">Cấu trúc Team</a></li>
+    <li><a href="#open-source-giảm-code">Open-source giảm code</a></li>
+    <li><a href="#đề-xuất-resource--infra-team-cung-cấp">Đề xuất Resource — Infra team cung cấp</a></li>
+  </ul>
+
+  <ul>
+    <li><a href="#sprint-0--setup-tuần-12">Sprint 0 — Setup (Tuần 1–2)</a></li>
+    <li><a href="#sprint-1--iam--tenant--chatbot-core-tuần-34">Sprint 1 — IAM + Tenant + Chatbot Core (Tuần 3–4)</a>
+      <ul>
+        <li></li>
+      </ul>
+    </li>
+    <li><a href="#sprint-2--document--search--chatbot-enhancement-tuần-56">Sprint 2 — Document + Search + Chatbot Enhancement (Tuần 5–6)</a>
+      <ul>
+        <li></li>
+      </ul>
+    </li>
+    <li><a href="#sprint-3--admin--audit--observability-tuần-78">Sprint 3 — Admin + Audit + Observability (Tuần 7–8)</a>
+      <ul>
+        <li></li>
+      </ul>
+    </li>
+    <li><a href="#sprint-4--stabilization--on-premise-launch-tuần-910">Sprint 4 — Stabilization → On-Premise Launch (Tuần 9–10)</a></li>
+  </ul>
+
+  <ul>
+    <li><a href="#sprint-5--subscription--payment--notification-tuần-1112">Sprint 5 — Subscription + Payment + Notification (Tuần 11–12)</a></li>
+    <li><a href="#sprint-6--self-service-onboarding--rate-limit-per-plan-tuần-1314">Sprint 6 — Self-service Onboarding + Rate Limit per Plan (Tuần 13–14)</a></li>
+    <li><a href="#sprint-7--analytics--saas-admin-tuần-1516">Sprint 7 — Analytics + SaaS Admin (Tuần 15–16)</a></li>
+    <li><a href="#sprint-8--stabilization--saas-launch-tuần-1718">Sprint 8 — Stabilization → SaaS Launch (Tuần 17–18)</a></li>
+    <li><a href="#timeline-tổng-quan">Timeline tổng quan</a></li>
+    <li><a href="#risk-register">Risk Register</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
